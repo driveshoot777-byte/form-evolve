@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORM_EVOLVE - Character Customizer & Fitness Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #2b313b 0%, #1c2026 65%, #12151a 100%);
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      color: #e2e8f0;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+    }
+    /* Glassmorphism Panels */
+    .glass-panel {
+      background: rgba(24, 30, 39, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    /* Custom Range Slider */
+    input[type="range"].fe-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].fe-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #e0f2fe;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].fe-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+    }
+    /* Scrollbar */
+    .fe-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+    .fe-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .fe-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 999px;
+    }
+    /* Toast Notification */
+    #toast {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .rank-badge-S { background: linear-gradient(135deg, #facc15, #f59e0b); color: #1e293b; }
+    .rank-badge-A { background: linear-gradient(135deg, #38bdf8, #0284c7); color: #f8fafc; }
+    .rank-badge-B { background: linear-gradient(135deg, #4ade80, #16a34a); color: #f8fafc; }
+    .rank-badge-C { background: linear-gradient(135deg, #fb923c, #ea580c); color: #f8fafc; }
+    .rank-badge-D { background: linear-gradient(135deg, #94a3b8, #475569); color: #f8fafc; }
+    /* Auto-AI Live Pill */
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+    .ai-live-dot {
+      animation: pulseDot 1.1s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- UI Overlay -->
+  <div class="fixed inset-0 pointer-events-none z-10 flex flex-col justify-between p-3 md:p-4">
+
+    <!-- Header -->
+    <header class="glass-panel pointer-events-auto rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/30">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm md:text-base font-bold tracking-wider text-white leading-tight">FORM_EVOLVE</h1>
+          <p class="text-[10px] tracking-widest text-sky-400 font-semibold uppercase">Character Customizer • Step 5</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <nav class="flex items-center bg-slate-900/70 p-1 rounded-xl border border-slate-700/60">
+        <button data-mode="custom" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-sky-500 text-white shadow">カスタム</button>
+        <button data-mode="training" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">トレーニング</button>
+        <button data-mode="autoai" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white flex items-center gap-1.5">
+          <span id="nav-ai-dot" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400 ai-live-dot"></span>
+          AI自動
+        </button>
+        <button data-mode="compare" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-300 hover:text-white">成長比較</button>
+      </nav>
+
+      <!-- Day & AI Quick Status -->
+      <div class="flex items-center gap-2 text-xs">
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-200 font-medium">
+          DAY <span id="hud-day" class="text-sky-400 font-bold">1</span>
+        </span>
+        <span class="px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-slate-200 font-medium hidden sm:inline-block">
+          疲労 <span id="hud-fatigue" class="text-amber-400 font-bold">0%</span>
+        </span>
+        <span id="hud-ai-badge" class="px-2.5 py-1 rounded-lg bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 font-semibold hidden md:inline-flex items-center gap-1.5">
+          AI: <span id="hud-ai-state">待機</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Main Content Area (Left & Right Panels) -->
+    <div class="flex-1 flex items-center justify-between gap-4 my-3 overflow-hidden">
+
+      <!-- LEFT PANEL: Customizer -->
+      <aside id="left-panel-custom" class="pointer-events-auto glass-panel rounded-2xl w-64 md:w-72 max-h-full flex flex-col overflow-hidden">
+        <!-- Sub Tabs -->
+        <div class="grid grid-cols-3 border-b border-slate-700/60 bg-slate-900/40">
+          <button data-left-tab="muscle" class="left-tab py-2.5 text-xs font-semibold text-sky-400 border-b-2 border-sky-400">筋肉</button>
+          <button data-left-tab="body" class="left-tab py-2.5 text-xs font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent">身体</button>
+          <button data-left-tab="style" class="left-tab py-2.5 text-xs font-semibold text-slate-400 hover:text-slate-200 border-b-2 border-transparent">髪・肌</button>
+        </div>
+
+        <div class="p-3.5 overflow-y-auto fe-scroll flex-1 space-y-3">
+          <!-- Tab: Muscle -->
+          <div id="tab-content-muscle" class="space-y-3">
+            <div class="flex items-center justify-between bg-slate-800/60 rounded-xl px-3 py-2 border border-slate-700/50">
+              <span class="text-xs font-medium text-slate-200">左右個別調整</span>
+              <button id="toggle-lr" class="w-10 h-5 rounded-full bg-slate-600 relative transition-colors p-0.5">
+                <span id="toggle-lr-knob" class="block w-4 h-4 rounded-full bg-white shadow transform transition-transform"></span>
+              </button>
+            </div>
+            <div id="muscle-sliders-container" class="space-y-3"></div>
+          </div>
+
+          <!-- Tab: Body -->
+          <div id="tab-content-body" class="hidden space-y-4">
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">身長</span>
+                <span class="text-sky-400 font-semibold"><span id="val-height">168</span> cm</span>
+              </div>
+              <input id="slider-height" type="range" min="152" max="182" step="1" value="168" class="fe-slider">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">体脂肪率</span>
+                <span class="text-sky-400 font-semibold"><span id="val-bodyfat">18.0</span> %</span>
+              </div>
+              <input id="slider-bodyfat" type="range" min="10" max="32" step="0.5" value="18" class="fe-slider">
+            </div>
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">現在のパンプ量</span>
+                <span class="text-rose-400 font-semibold"><span id="val-pump-left">0</span> %</span>
+              </div>
+              <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                <div id="bar-pump-left" class="h-full bg-gradient-to-r from-orange-400 to-rose-500 transition-all duration-300" style="width: 0%;"></div>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-1.5">※トレーニング直後に一時的に膨張し、日数経過で減衰します。</p>
+            </div>
+          </div>
+
+          <!-- Tab: Style (Hair / Skin) -->
+          <div id="tab-content-style" class="hidden space-y-4">
+            <div>
+              <p class="text-xs font-medium text-slate-300 mb-2">肌色パレット (6色)</p>
+              <div id="left-skin-palette" class="grid grid-cols-6 gap-1.5"></div>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-300 mb-2">髪色パレット</p>
+              <div id="left-hair-palette" class="grid grid-cols-6 gap-1.5"></div>
+            </div>
+            <div>
+              <p class="text-xs font-medium text-slate-300 mb-2">ウェアカラー</p>
+              <div id="suit-palette" class="grid grid-cols-6 gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- LEFT PANEL: Training Mode -->
+      <aside id="left-panel-training" class="hidden pointer-events-auto glass-panel rounded-2xl w-72 md:w-80 max-h-full flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-700/60 bg-slate-900/40 flex items-center justify-between">
+          <h2 class="text-xs font-bold tracking-wider text-sky-400 uppercase">Training Mode</h2>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">初期6種目</span>
+        </div>
+
+        <div class="p-3.5 overflow-y-auto fe-scroll space-y-3 flex-1">
+          <!-- Exercise Selection -->
+          <div>
+            <label class="text-[11px] text-slate-400 block mb-1.5">種目を選択</label>
+            <div id="exercise-list" class="grid grid-cols-2 gap-1.5"></div>
+          </div>
+
+          <!-- Selected Exercise Info -->
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-700/50 text-xs">
+            <div class="flex justify-between items-center">
+              <span id="ex-name" class="font-bold text-white">ベンチプレス</span>
+              <span id="ex-target" class="text-[10px] text-sky-300">胸・肩・三頭筋</span>
+            </div>
+            <p class="text-[10px] text-slate-400 mt-1">長押しでゲージ上昇 → 緑ゾーンで離してトップ保持！</p>
+          </div>
+
+          <!-- Mini Game Gauge -->
+          <div class="bg-slate-900/80 rounded-xl p-3 border border-slate-700/60 space-y-2">
+            <div class="flex justify-between text-[11px]">
+              <span class="text-slate-300">フォームゲージ</span>
+              <span id="last-rank-container" class="hidden items-center gap-1">
+                評価 <span id="last-rank-badge" class="px-1.5 py-0.2 rounded font-bold text-[10px]">S</span>
+              </span>
+            </div>
+            <div class="relative w-full h-5 bg-slate-800 rounded-full overflow-hidden border border-slate-600/60">
+              <!-- Target Zone (72% - 88%) -->
+              <div class="absolute top-0 bottom-0 bg-emerald-500/35 border-x-2 border-emerald-400" style="left: 72%; width: 16%;"></div>
+              <!-- A Zone (60% - 94%) -->
+              <div class="absolute top-0 bottom-0 bg-sky-500/15" style="left: 60%; width: 34%;"></div>
+              <!-- Progress Bar -->
+              <div id="training-gauge-bar" class="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-sky-400 to-cyan-300 transition-none" style="width: 0%;"></div>
+            </div>
+            <button id="btn-train-action" class="w-full py-2.5 rounded-xl font-bold text-xs bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-lg shadow-sky-500/25 active:scale-95 transition">
+              長押し / Space で挙上
+            </button>
+          </div>
+
+          <!-- Day Progress & AI -->
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button id="btn-next-day" class="py-2 rounded-xl text-xs font-semibold bg-slate-700/80 hover:bg-slate-600 text-white border border-slate-600 transition">
+              1日進める (回復)
+            </button>
+            <button id="btn-ai-day" class="py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow transition">
+              AIにおまかせ1日
+            </button>
+          </div>
+
+          <!-- AI & Training Log -->
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-700/50">
+            <p class="text-[10px] font-semibold text-slate-400 mb-1">トレーニングログ / AI判断</p>
+            <div id="training-log" class="text-[11px] text-slate-200 space-y-1 max-h-28 overflow-y-auto fe-scroll">
+              <p class="text-slate-400">種目を選んでトレーニングを開始しましょう。</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- LEFT PANEL: Growth Compare -->
+      <aside id="left-panel-compare" class="hidden pointer-events-auto glass-panel rounded-2xl w-72 md:w-80 max-h-full flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-700/60 bg-slate-900/40 flex items-center justify-between">
+          <h2 class="text-xs font-bold tracking-wider text-sky-400 uppercase">Growth Comparison</h2>
+          <button id="btn-set-baseline" class="text-[10px] px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500">基準日を再設定</button>
+        </div>
+        <div class="p-3.5 overflow-y-auto fe-scroll space-y-2.5 flex-1">
+          <p class="text-[11px] text-slate-400">初期状態（基準）と現在の部位別筋肉量を比較します。</p>
+          <div id="compare-list" class="space-y-2"></div>
+        </div>
+      </aside>
+
+      <!-- LEFT PANEL: Autonomous AI Auto-Training -->
+      <aside id="left-panel-autoai" class="hidden pointer-events-auto glass-panel rounded-2xl w-72 md:w-84 max-h-full flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-700/60 bg-slate-900/40 flex items-center justify-between">
+          <div>
+            <h2 class="text-xs font-bold tracking-wider text-emerald-400 uppercase">Autonomous AI Loop</h2>
+            <p class="text-[10px] text-slate-400">リアルタイム自律育成・安全制御常時ON</p>
+          </div>
+          <span id="autoai-status-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600">PAUSED</span>
+        </div>
+
+        <div class="p-3.5 overflow-y-auto fe-scroll space-y-3 flex-1">
+          <!-- Playback Controls -->
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btn-ai-play" class="py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white shadow transition">
+              ▶ 再生
+            </button>
+            <button id="btn-ai-pause" class="py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
+              ❚❚ 一時停止
+            </button>
+            <button id="btn-ai-step" class="py-2 rounded-xl text-xs font-semibold bg-sky-600/80 hover:bg-sky-500 text-white border border-sky-400/50 transition">
+              +1日 実行
+            </button>
+          </div>
+
+          <!-- Speed Selector -->
+          <div class="bg-slate-900/60 rounded-xl p-2 border border-slate-700/50 flex items-center justify-between gap-1.5">
+            <span class="text-[10px] text-slate-400 font-medium pl-1">倍速</span>
+            <div class="grid grid-cols-4 gap-1 flex-1">
+              <button data-speed="1" class="ai-speed-btn py-1 rounded-lg text-[11px] font-bold bg-emerald-500 text-white">1x</button>
+              <button data-speed="2" class="ai-speed-btn py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">2x</button>
+              <button data-speed="5" class="ai-speed-btn py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">5x</button>
+              <button data-speed="10" class="ai-speed-btn py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">10x</button>
+            </div>
+          </div>
+
+          <!-- Personality & Focus -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">AI性格</label>
+              <select id="select-ai-personality" class="w-full bg-slate-800/90 text-slate-100 text-[11px] rounded-xl px-2 py-1.5 border border-slate-600 outline-none focus:border-emerald-400">
+                <option value="diligent">努力家</option>
+                <option value="competitive">負けず嫌い</option>
+                <option value="cautious">慎重</option>
+                <option value="adventurous">挑戦的</option>
+                <option value="perfectionist">完璧主義</option>
+                <option value="easygoing">マイペース</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] text-slate-400 block mb-1">重点部位</label>
+              <select id="select-ai-focus" class="w-full bg-slate-800/90 text-slate-100 text-[11px] rounded-xl px-2 py-1.5 border border-slate-600 outline-none focus:border-emerald-400">
+                <option value="auto">自動 (最適)</option>
+                <option value="shoulder">肩</option>
+                <option value="back">背中</option>
+                <option value="arms">腕</option>
+                <option value="abs">腹部</option>
+                <option value="glutes">臀部</option>
+                <option value="legs">脚</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Live Motion Telemetry -->
+          <div class="bg-slate-900/80 rounded-xl p-2.5 border border-emerald-500/30 space-y-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span id="autoai-exercise-badge" class="font-bold text-emerald-300">待機中</span>
+              <span class="text-slate-300 font-mono">REP <span id="autoai-rep" class="text-white font-bold">0</span>/10</span>
+            </div>
+            <div class="relative w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+              <div class="absolute top-0 bottom-0 bg-emerald-500/35 border-x border-emerald-400" style="left: 72%; width: 16%;"></div>
+              <div id="autoai-gauge-bar" class="absolute top-0 bottom-0 left-0 bg-gradient-to-r from-emerald-400 to-cyan-300" style="width: 0%;"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-400">
+              <span>安全ガード: <strong class="text-emerald-400">常時有効</strong></span>
+              <span>AI経験値: <strong id="autoai-xp" class="text-sky-300">0 XP</strong></span>
+            </div>
+          </div>
+
+          <!-- AI Learning Capabilities (6 Abilities) -->
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-700/50 space-y-1.5">
+            <div class="flex justify-between items-center">
+              <span class="text-[10px] font-semibold text-slate-300">AI学習能力 (6項目)</span>
+              <span id="autoai-lv" class="text-[10px] font-bold text-sky-400">Lv.1</span>
+            </div>
+            <div id="ai-capabilities-bars" class="grid grid-cols-2 gap-x-2.5 gap-y-1.5 text-[10px]"></div>
+          </div>
+
+          <!-- Structured AI Decision Log -->
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-700/50">
+            <p class="text-[10px] font-semibold text-emerald-400 mb-1.5">AI判断ログ (計画・理由・状態)</p>
+            <div id="ai-decision-log" class="space-y-2 max-h-44 overflow-y-auto fe-scroll text-[10px]">
+              <p class="text-slate-400">「再生」または「+1日 実行」で自律AIサイクルを開始します。</p>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Spacer for 3D Model -->
+      <div class="flex-1"></div>
+
+      <!-- RIGHT PANEL: Status, Type, Palette, View Settings -->
+      <aside class="pointer-events-auto glass-panel rounded-2xl w-64 md:w-72 max-h-full flex flex-col overflow-hidden">
+        <div class="p-3.5 overflow-y-auto fe-scroll space-y-3.5">
+          <!-- Body Type Switch -->
+          <div>
+            <p class="text-[11px] text-slate-400 font-medium mb-1.5">体型タイプ</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button data-type="A" class="type-btn py-2 px-2 rounded-xl text-[11px] font-semibold border transition text-center">
+                TYPE A<br><span class="text-[9px] font-normal opacity-80">標準バランス型</span>
+              </button>
+              <button data-type="B" class="type-btn py-2 px-2 rounded-xl text-[11px] font-semibold border transition text-center">
+                TYPE B<br><span class="text-[9px] font-normal opacity-80">アスリート型</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Stats Summary -->
+          <div class="bg-slate-900/60 rounded-xl p-3 border border-slate-700/50 space-y-1.5 text-xs">
+            <div class="flex justify-between">
+              <span class="text-slate-400">身長</span>
+              <span class="text-white font-semibold"><span id="stat-height">168</span> cm</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">推定筋肉量</span>
+              <span class="text-sky-400 font-bold"><span id="stat-muscle-mass">48.5</span> kg</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">体脂肪率</span>
+              <span class="text-white font-semibold"><span id="stat-bodyfat">18.0</span> %</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">現在のパンプ量</span>
+              <span class="text-rose-400 font-semibold">+<span id="stat-pump">0</span> %</span>
+            </div>
+          </div>
+
+          <!-- Quick Skin & Hair Palette -->
+          <div class="space-y-2.5">
+            <div>
+              <p class="text-[11px] text-slate-400 mb-1">肌色</p>
+              <div id="right-skin-palette" class="grid grid-cols-6 gap-1.5"></div>
+            </div>
+            <div>
+              <p class="text-[11px] text-slate-400 mb-1">髪色</p>
+              <div id="right-hair-palette" class="grid grid-cols-6 gap-1.5"></div>
+            </div>
+          </div>
+
+          <!-- 3D View Settings -->
+          <div class="space-y-2 pt-1 border-t border-slate-700/60">
+            <p class="text-[11px] text-slate-400 font-medium">3Dビュー設定</p>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="btn-view-normal" class="py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500 text-white border border-sky-400 transition">通常</button>
+              <button id="btn-view-wire" class="py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-600 hover:text-white transition">ワイヤーフレーム</button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-400">光源</span>
+              <select id="select-lighting" class="flex-1 bg-slate-800 text-slate-200 text-[11px] rounded-lg px-2 py-1.5 border border-slate-600 outline-none focus:border-sky-400">
+                <option value="studio">スタジオ (標準)</option>
+                <option value="rim">リムライト強め</option>
+                <option value="gym">ジム暖色</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Save / Reset -->
+          <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-700/60">
+            <button id="btn-save" class="col-span-2 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white shadow-lg shadow-sky-500/20 active:scale-95 transition">
+              保存・決定
+            </button>
+            <button id="btn-reset" class="py-2.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-600 active:scale-95 transition">
+              リセット
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Bar -->
+    <footer class="glass-panel pointer-events-auto rounded-2xl px-3 md:px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+      <div class="flex items-center gap-1.5 md:gap-2 flex-wrap">
+        <span class="text-slate-400 hidden sm:inline">360°回転: ドラッグ</span>
+        <button id="btn-zoom-in" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">＋ ズーム</button>
+        <button id="btn-zoom-out" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">－ ズーム</button>
+        <button id="btn-cam-reset" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">カメラリセット</button>
+        <button id="btn-grid-toggle" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/40 transition">グリッド ON</button>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400 mr-1 hidden md:inline">ポーズ:</span>
+        <button data-pose="stand" class="pose-btn px-2.5 py-1.5 rounded-lg bg-sky-500 text-white font-medium transition">立ち姿</button>
+        <button data-pose="lookback" class="pose-btn px-2.5 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white border border-slate-600 transition">振り返り</button>
+        <button data-pose="flex" class="pose-btn px-2.5 py-1.5 rounded-lg bg-slate-800/80 text-slate-300 hover:text-white border border-slate-600 transition">フロントダブル</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 -translate-y-2 glass-panel px-4 py-2 rounded-xl text-xs font-semibold text-sky-300 border border-sky-400/40">
+    保存しました
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Constants & Initial State
+    // =========================================================
+    const STORAGE_KEY_BODY = 'form_evolve_body_v1';
+    const STORAGE_KEY_MUSCLE = 'form_evolve_muscle_v1';
+    const STORAGE_KEY_AI = 'form_evolve_ai_v1';
+    const MUSCLE_DEFS = [
+      { id: 'shoulder', label: '肩 (三角筋)', baseWeight: 2.2, bilateral: true },
+      { id: 'back', label: '背中 (広背筋)', baseWeight: 6.5, bilateral: false },
+      { id: 'biceps', label: '上腕二頭筋', baseWeight: 1.6, bilateral: true },
+      { id: 'triceps', label: '上腕三頭筋', baseWeight: 2.0, bilateral: true },
+      { id: 'abs', label: '腹部 (腹直筋)', baseWeight: 4.0, bilateral: false },
+      { id: 'glutes', label: '臀部 (大臀筋)', baseWeight: 7.2, bilateral: false },
+      { id: 'quads', label: '大腿四頭筋', baseWeight: 8.5, bilateral: true },
+      { id: 'hams', label: 'ハムストリング', baseWeight: 5.5, bilateral: true },
+      { id: 'calves', label: 'ふくらはぎ', baseWeight: 3.0, bilateral: true },
+    ];
+
+    const SKIN_COLORS = ['#f6d5c3', '#ebbfa5', '#d9a484', '#c08561', '#9c6444', '#6b422b'];
+    const HAIR_COLORS = ['#e6c88a', '#b58b52', '#5e4028', '#2a2320', '#9e3b33', '#60748a'];
+    const SUIT_COLORS = ['#1d4ed8', '#0f766e', '#be123c', '#334155', '#6d28d9', '#0f172a'];
+
+    const EXERCISES = [
+      { id: 'bench', name: 'ベンチプレス', targetsText: '肩・背中・三頭筋', weights: { shoulder: 0.45, back: 0.2, triceps: 0.55 } },
+      { id: 'ohp', name: 'ショルダープレス', targetsText: '肩・三頭筋', weights: { shoulder: 0.8, triceps: 0.4 } },
+      { id: 'curl', name: 'アームカール', targetsText: '上腕二頭筋', weights: { biceps: 0.9 } },
+      { id: 'lat', name: 'ラットプルダウン', targetsText: '背中・二頭筋', weights: { back: 0.85, biceps: 0.4 } },
+      { id: 'squat', name: 'スクワット', targetsText: '大腿四頭筋・臀部・体幹', weights: { quads: 0.8, glutes: 0.5, hams: 0.35, calves: 0.25, abs: 0.2 } },
+      { id: 'hip', name: 'ヒップスラスト', targetsText: '臀部・ハムストリング', weights: { glutes: 0.95, hams: 0.5 } },
+    ];
+
+    const defaultBodyState = () => ({
+      type: 'B', // A: 標準バランス型, B: アスリート型
+      height: 168,
+      bodyFat: 18.0,
+      skinColor: SKIN_COLORS[1],
+      hairColor: HAIR_COLORS[0],
+      suitColor: SUIT_COLORS[0],
+      day: 1,
+      fatigue: 0,
+    });
+
+    const defaultMuscleValues = () => {
+      const vals = {};
+      MUSCLE_DEFS.forEach(m => {
+        vals[m.id] = { l: 45, r: 45 };
+      });
+      return vals;
+    };
+
+    const defaultMuscleState = () => ({
+      current: defaultMuscleValues(),
+      baseline: defaultMuscleValues(),
+      pump: 0, // 0 to 100
+      separateLR: false,
+    });
+
+    const AI_PERSONALITIES = {
+      diligent: { label: '努力家', loadDelta: 0.05, restThreshold: 72, scoreBias: { G: 0.05, R: 0.0, V: -0.05 } },
+      competitive: { label: '負けず嫌い', loadDelta: 0.12, restThreshold: 78, scoreBias: { S: 0.08, R: -0.05, V: 0.0 } },
+      cautious: { label: '慎重', loadDelta: -0.05, restThreshold: 55, scoreBias: { R: 0.12, G: -0.05, V: 0.0 } },
+      adventurous: { label: '挑戦的', loadDelta: 0.08, restThreshold: 74, scoreBias: { V: 0.15, E: -0.08, G: 0.0 } },
+      perfectionist: { label: '完璧主義', loadDelta: 0.0, restThreshold: 65, scoreBias: { E: 0.12, S: -0.05, G: 0.0 } },
+      easygoing: { label: 'マイペース', loadDelta: -0.08, restThreshold: 58, scoreBias: { R: 0.08, V: 0.05, S: -0.08 } },
+    };
+
+    const AI_CAPABILITY_DEFS = [
+      { key: 'selection', label: '種目選択' },
+      { key: 'load', label: '負荷調整' },
+      { key: 'fatigue', label: '疲労管理' },
+      { key: 'recovery', label: '回復判断' },
+      { key: 'form', label: 'フォーム管理' },
+      { key: 'planning', label: '計画構築' },
+    ];
+
+    const defaultAiState = () => ({
+      personality: 'diligent',
+      focus: 'auto',
+      speed: 1,
+      xp: 0,
+      capabilities: {
+        selection: 10,
+        load: 10,
+        fatigue: 10,
+        recovery: 10,
+        form: 10,
+        planning: 10,
+      },
+      lastExerciseId: null,
+      decisionLogs: [],
+    });
+
+    let bodyState = defaultBodyState();
+    let muscleState = defaultMuscleState();
+    let aiState = defaultAiState();
+    let selectedExerciseId = 'bench';
+    let currentPose = 'stand';
+    let isWireframe = false;
+
+    // Auto-AI real-time loop state
+    let autoAiRunning = false;
+    let autoAiPhase = 'idle'; // 'idle' | 'lifting' | 'resting'
+    let autoAiMotionT = 0;
+    let autoAiRep = 0;
+    let autoAiTargetReps = 10;
+    let autoAiCurrentEx = EXERCISES[0];
+    let autoAiLoadKg = 40;
+    let autoAiDayAccumulator = 0;
+
+    // Load from LocalStorage
+    function loadState() {
+      try {
+        const savedBody = localStorage.getItem(STORAGE_KEY_BODY);
+        const savedMuscle = localStorage.getItem(STORAGE_KEY_MUSCLE);
+        const savedAi = localStorage.getItem(STORAGE_KEY_AI);
+        if (savedBody) bodyState = { ...defaultBodyState(), ...JSON.parse(savedBody) };
+        if (savedMuscle) {
+          const parsed = JSON.parse(savedMuscle);
+          muscleState = {
+            ...defaultMuscleState(),
+            ...parsed,
+            current: { ...defaultMuscleValues(), ...(parsed.current || {}) },
+            baseline: { ...defaultMuscleValues(), ...(parsed.baseline || {}) },
+          };
+        }
+        if (savedAi) {
+          const parsedAi = JSON.parse(savedAi);
+          aiState = {
+            ...defaultAiState(),
+            ...parsedAi,
+            capabilities: { ...defaultAiState().capabilities, ...(parsedAi.capabilities || {}) },
+            decisionLogs: Array.isArray(parsedAi.decisionLogs) ? parsedAi.decisionLogs.slice(0, 20) : [],
+          };
+        }
+      } catch (e) {
+        console.warn('Save data load failed:', e);
+      }
+    }
+
+    function saveState(showMsg = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY_BODY, JSON.stringify(bodyState));
+        localStorage.setItem(STORAGE_KEY_MUSCLE, JSON.stringify(muscleState));
+        localStorage.setItem(STORAGE_KEY_AI, JSON.stringify(aiState));
+        if (showMsg) showToast('データをLocalStorageに分離保存しました');
+      } catch (e) {
+        console.warn('Save failed:', e);
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', '-translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-2');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // =========================================================
+    // 2. Three.js Scene Setup
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
+    const defaultCamPos = new THREE.Vector3(0.9, 1.25, 3.1);
+    const defaultTarget = new THREE.Vector3(0, 0.92, 0);
+    camera.position.copy(defaultCamPos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.target.copy(defaultTarget);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 1.2;
+    controls.maxDistance = 6.0;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.update();
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.45);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(2.8, 4.2, 3.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 0.5;
+    keyLight.shadow.camera.far = 15;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.6);
+    fillLight.position.set(-3.0, 2.0, 1.5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+    rimLight.position.set(0, 2.6, -3.5);
+    scene.add(rimLight);
+
+    function applyLightingPreset(preset) {
+      if (preset === 'studio') {
+        ambientLight.color.setHex(0xdbeafe);
+        ambientLight.intensity = 0.45;
+        keyLight.color.setHex(0xffffff);
+        keyLight.intensity = 1.35;
+        fillLight.color.setHex(0x93c5fd);
+        fillLight.intensity = 0.6;
+        rimLight.color.setHex(0x38bdf8);
+        rimLight.intensity = 1.2;
+      } else if (preset === 'rim') {
+        ambientLight.color.setHex(0x1e293b);
+        ambientLight.intensity = 0.35;
+        keyLight.color.setHex(0xe0f2fe);
+        keyLight.intensity = 0.9;
+        fillLight.color.setHex(0x38bdf8);
+        fillLight.intensity = 0.5;
+        rimLight.color.setHex(0x0ea5e9);
+        rimLight.intensity = 2.6;
+      } else if (preset === 'gym') {
+        ambientLight.color.setHex(0xffedd5);
+        ambientLight.intensity = 0.48;
+        keyLight.color.setHex(0xfff1d6);
+        keyLight.intensity = 1.45;
+        fillLight.color.setHex(0xfdba74);
+        fillLight.intensity = 0.45;
+        rimLight.color.setHex(0xfb923c);
+        rimLight.intensity = 1.1;
+      }
+    }
+
+    // Glowing Turntable
+    const turntableGroup = new THREE.Group();
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x1e2530, metalness: 0.7, roughness: 0.28 });
+    const baseCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.02, 0.08, 64), baseMat);
+    baseCyl.position.y = -0.04;
+    baseCyl.receiveShadow = true;
+    turntableGroup.add(baseCyl);
+
+    const glowRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const glowRing = new THREE.Mesh(new THREE.TorusGeometry(0.94, 0.012, 12, 96), glowRingMat);
+    glowRing.rotation.x = Math.PI / 2;
+    glowRing.position.y = 0.002;
+    turntableGroup.add(glowRing);
+
+    const innerRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.006, 8, 64), new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.5 }));
+    innerRing.rotation.x = Math.PI / 2;
+    innerRing.position.y = 0.003;
+    turntableGroup.add(innerRing);
+
+    const gridHelper = new THREE.GridHelper(6, 24, 0x38bdf8, 0x334155);
+    gridHelper.position.y = -0.08;
+    gridHelper.material.opacity = 0.25;
+    gridHelper.material.transparent = true;
+    scene.add(gridHelper);
+    scene.add(turntableGroup);
+
+    // =========================================================
+    // 3. Procedural 3D Female Athlete Character
+    // =========================================================
+    const skinMat = new THREE.MeshPhysicalMaterial({
+      color: bodyState.skinColor,
+      roughness: 0.28,
+      metalness: 0.05,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.22,
+    });
+
+    const hairMat = new THREE.MeshStandardMaterial({
+      color: bodyState.hairColor,
+      roughness: 0.38,
+      metalness: 0.15,
+    });
+
+    const suitMat = new THREE.MeshPhysicalMaterial({
+      color: bodyState.suitColor,
+      roughness: 0.32,
+      metalness: 0.12,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.25,
+    });
+
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.1 });
+    const allMaterials = [skinMat, hairMat, suitMat, eyeMat];
+
+    const charRoot = new THREE.Group();
+    scene.add(charRoot);
+
+    const joints = {};
+    const muscles = {};
+
+    function createMesh(geo, mat, cast = true) {
+      const m = new THREE.Mesh(geo, mat);
+      m.castShadow = cast;
+      m.receiveShadow = true;
+      return m;
+    }
+
+    function buildCharacter() {
+      // Hips / Pelvis (Root of body)
+      const pelvis = new THREE.Group();
+      pelvis.position.set(0, 0.94, 0);
+      charRoot.add(pelvis);
+      joints.pelvis = pelvis;
+
+      const pelvisCore = createMesh(new THREE.SphereGeometry(0.14, 24, 20), suitMat);
+      pelvisCore.scale.set(1.12, 0.78, 0.82);
+      pelvis.add(pelvisCore);
+      muscles.pelvisCore = pelvisCore;
+
+      // Glutes (Left & Right)
+      const gluteL = createMesh(new THREE.SphereGeometry(0.095, 20, 18), skinMat);
+      gluteL.position.set(0.068, -0.025, -0.075);
+      pelvis.add(gluteL);
+      const gluteR = createMesh(new THREE.SphereGeometry(0.095, 20, 18), skinMat);
+      gluteR.position.set(-0.068, -0.025, -0.075);
+      pelvis.add(gluteR);
+      muscles.gluteL = gluteL;
+      muscles.gluteR = gluteR;
+
+      // Waist / Abdomen
+      const waist = new THREE.Group();
+      waist.position.set(0, 0.12, 0);
+      pelvis.add(waist);
+      joints.waist = waist;
+
+      const absMesh = createMesh(new THREE.CylinderGeometry(0.112, 0.122, 0.22, 24), suitMat);
+      absMesh.position.y = 0.08;
+      waist.add(absMesh);
+      muscles.abs = absMesh;
+
+      // Chest / Upper Torso
+      const torso = new THREE.Group();
+      torso.position.set(0, 0.2, 0);
+      waist.add(torso);
+      joints.torso = torso;
+
+      const ribcage = createMesh(new THREE.CylinderGeometry(0.145, 0.11, 0.24, 24), suitMat);
+      ribcage.position.y = 0.08;
+      ribcage.scale.set(1.06, 1, 0.76);
+      torso.add(ribcage);
+      muscles.back = ribcage;
+
+      // Bust
+      const bustL = createMesh(new THREE.SphereGeometry(0.072, 20, 16), suitMat);
+      bustL.position.set(0.062, 0.1, 0.088);
+      torso.add(bustL);
+      const bustR = createMesh(new THREE.SphereGeometry(0.072, 20, 16), suitMat);
+      bustR.position.set(-0.062, 0.1, 0.088);
+      torso.add(bustR);
+
+      // Lats (Back flare)
+      const latL = createMesh(new THREE.SphereGeometry(0.08, 16, 14), suitMat);
+      latL.position.set(0.11, 0.1, -0.045);
+      latL.scale.set(0.85, 1.35, 0.75);
+      torso.add(latL);
+      const latR = createMesh(new THREE.SphereGeometry(0.08, 16, 14), suitMat);
+      latR.position.set(-0.11, 0.1, -0.045);
+      latR.scale.set(0.85, 1.35, 0.75);
+      torso.add(latR);
+      muscles.latL = latL;
+      muscles.latR = latR;
+
+      // Neck & Head
+      const neck = new THREE.Group();
+      neck.position.set(0, 0.23, 0);
+      torso.add(neck);
+      joints.neck = neck;
+
+      const neckMesh = createMesh(new THREE.CylinderGeometry(0.046, 0.055, 0.11, 16), skinMat);
+      neckMesh.position.y = 0.04;
+      neck.add(neckMesh);
+
+      const head = createMesh(new THREE.SphereGeometry(0.102, 28, 24), skinMat);
+      head.position.set(0, 0.155, 0.01);
+      head.scale.set(0.88, 1.06, 0.94);
+      neck.add(head);
+
+      // Eyes
+      const eyeL = createMesh(new THREE.SphereGeometry(0.011, 12, 12), eyeMat);
+      eyeL.position.set(0.033, 0.162, 0.095);
+      neck.add(eyeL);
+      const eyeR = createMesh(new THREE.SphereGeometry(0.011, 12, 12), eyeMat);
+      eyeR.position.set(-0.033, 0.162, 0.095);
+      neck.add(eyeR);
+
+      // Short Bob Hair
+      const hairCap = createMesh(new THREE.SphereGeometry(0.11, 24, 20), hairMat);
+      hairCap.position.set(0, 0.175, -0.012);
+      hairCap.scale.set(0.95, 1.02, 1.02);
+      neck.add(hairCap);
+
+      const hairBobL = createMesh(new THREE.CylinderGeometry(0.035, 0.042, 0.16, 12), hairMat);
+      hairBobL.position.set(0.078, 0.115, 0.015);
+      hairBobL.rotation.z = -0.15;
+      neck.add(hairBobL);
+      const hairBobR = createMesh(new THREE.CylinderGeometry(0.035, 0.042, 0.16, 12), hairMat);
+      hairBobR.position.set(-0.078, 0.115, 0.015);
+      hairBobR.rotation.z = 0.15;
+      neck.add(hairBobR);
+
+      const hairBack = createMesh(new THREE.SphereGeometry(0.098, 20, 16), hairMat);
+      hairBack.position.set(0, 0.11, -0.055);
+      hairBack.scale.set(0.92, 1.05, 0.65);
+      neck.add(hairBack);
+
+      // Arms (Left = +X, Right = -X)
+      function buildArm(side) {
+        const s = side === 'l' ? 1 : -1;
+        const shoulderJoint = new THREE.Group();
+        shoulderJoint.position.set(s * 0.175, 0.18, 0);
+        torso.add(shoulderJoint);
+        joints[side === 'l' ? 'shoulderL' : 'shoulderR'] = shoulderJoint;
+
+        const delt = createMesh(new THREE.SphereGeometry(0.062, 18, 16), skinMat);
+        shoulderJoint.add(delt);
+        muscles[side === 'l' ? 'shoulderL' : 'shoulderR'] = delt;
+
+        const upperArm = createMesh(new THREE.CylinderGeometry(0.044, 0.038, 0.25, 16), skinMat);
+        upperArm.position.y = -0.135;
+        shoulderJoint.add(upperArm);
+
+        const biceps = createMesh(new THREE.SphereGeometry(0.038, 14, 12), skinMat);
+        biceps.position.set(0, -0.13, 0.022);
+        biceps.scale.set(0.85, 1.45, 0.9);
+        shoulderJoint.add(biceps);
+        muscles[side === 'l' ? 'bicepsL' : 'bicepsR'] = biceps;
+
+        const triceps = createMesh(new THREE.SphereGeometry(0.038, 14, 12), skinMat);
+        triceps.position.set(0, -0.13, -0.022);
+        triceps.scale.set(0.85, 1.4, 0.9);
+        shoulderJoint.add(triceps);
+        muscles[side === 'l' ? 'tricepsL' : 'tricepsR'] = triceps;
+
+        const elbow = new THREE.Group();
+        elbow.position.set(0, -0.26, 0);
+        shoulderJoint.add(elbow);
+        joints[side === 'l' ? 'elbowL' : 'elbowR'] = elbow;
+
+        const forearm = createMesh(new THREE.CylinderGeometry(0.036, 0.025, 0.24, 14), skinMat);
+        forearm.position.y = -0.12;
+        elbow.add(forearm);
+
+        const hand = createMesh(new THREE.SphereGeometry(0.028, 12, 10), skinMat);
+        hand.position.y = -0.25;
+        hand.scale.set(0.7, 1.35, 0.55);
+        elbow.add(hand);
+      }
+      buildArm('l');
+      buildArm('r');
+
+      // Legs
+      function buildLeg(side) {
+        const s = side === 'l' ? 1 : -1;
+        const hip = new THREE.Group();
+        hip.position.set(s * 0.095, -0.04, 0);
+        pelvis.add(hip);
+        joints[side === 'l' ? 'hipL' : 'hipR'] = hip;
+
+        const thigh = createMesh(new THREE.CylinderGeometry(0.072, 0.052, 0.42, 18), skinMat);
+        thigh.position.y = -0.21;
+        hip.add(thigh);
+
+        const quad = createMesh(new THREE.SphereGeometry(0.068, 16, 14), skinMat);
+        quad.position.set(0, -0.19, 0.032);
+        quad.scale.set(0.95, 2.0, 0.85);
+        hip.add(quad);
+        muscles[side === 'l' ? 'quadL' : 'quadR'] = quad;
+
+        const ham = createMesh(new THREE.SphereGeometry(0.062, 16, 14), skinMat);
+        ham.position.set(0, -0.2, -0.028);
+        ham.scale.set(0.9, 1.8, 0.8);
+        hip.add(ham);
+        muscles[side === 'l' ? 'hamL' : 'hamR'] = ham;
+
+        const knee = new THREE.Group();
+        knee.position.set(0, -0.43, 0);
+        hip.add(knee);
+        joints[side === 'l' ? 'kneeL' : 'kneeR'] = knee;
+
+        const shin = createMesh(new THREE.CylinderGeometry(0.048, 0.034, 0.42, 16), skinMat);
+        shin.position.y = -0.21;
+        knee.add(shin);
+
+        const calf = createMesh(new THREE.SphereGeometry(0.048, 14, 12), skinMat);
+        calf.position.set(0, -0.14, -0.028);
+        calf.scale.set(0.88, 1.65, 0.92);
+        knee.add(calf);
+        muscles[side === 'l' ? 'calfL' : 'calfR'] = calf;
+
+        const foot = createMesh(new THREE.BoxGeometry(0.065, 0.04, 0.16), skinMat);
+        foot.position.set(0, -0.43, 0.045);
+        knee.add(foot);
+      }
+      buildLeg('l');
+      buildLeg('r');
+    }
+
+    buildCharacter();
+
+    // Update 3D Model from State
+    function updateCharacterVisuals() {
+      // Colors
+      skinMat.color.set(bodyState.skinColor);
+      hairMat.color.set(bodyState.hairColor);
+      suitMat.color.set(bodyState.suitColor);
+
+      // Height scaling
+      const hScale = bodyState.height / 168;
+      charRoot.scale.set(hScale, hScale, hScale);
+
+      // Body Type A (Standard Balanced) vs B (Athletic)
+      const isB = bodyState.type === 'B';
+      const fatFactor = (bodyState.bodyFat - 10) / 22; // 0..1
+      const pumpBoost = 1 + (muscleState.pump / 100) * 0.14;
+
+      const m = (id, side = 'l') => {
+        const val = muscleState.current[id][side] / 100; // 0..1
+        return val;
+      };
+
+      // Shoulders
+      const sL = 0.85 + m('shoulder', 'l') * 0.42 + (isB ? 0.08 : 0);
+      const sR = 0.85 + m('shoulder', 'r') * 0.42 + (isB ? 0.08 : 0);
+      muscles.shoulderL.scale.set(sL * pumpBoost, sL * pumpBoost, sL * pumpBoost);
+      muscles.shoulderR.scale.set(sR * pumpBoost, sR * pumpBoost, sR * pumpBoost);
+
+      // Back / Lats
+      const backVal = m('back', 'l');
+      muscles.back.scale.set((isB ? 1.12 : 1.0) + backVal * 0.22 + fatFactor * 0.1, 1, 0.76 + backVal * 0.18 + fatFactor * 0.14);
+      muscles.latL.scale.set(0.75 + backVal * 0.5, 1.25 + backVal * 0.25, 0.75 + backVal * 0.25);
+      muscles.latR.scale.set(0.75 + backVal * 0.5, 1.25 + backVal * 0.25, 0.75 + backVal * 0.25);
+
+      // Abs / Waist
+      const absVal = m('abs', 'l');
+      const waistW = 0.92 + absVal * 0.15 + fatFactor * 0.22 + (isB ? -0.04 : 0.02);
+      muscles.abs.scale.set(waistW, 1, 0.76 + fatFactor * 0.22 + absVal * 0.12);
+
+      // Biceps & Triceps
+      ['l', 'r'].forEach(side => {
+        const b = m('biceps', side);
+        const t = m('triceps', side);
+        muscles[side === 'l' ? 'bicepsL' : 'bicepsR'].scale.set(
+          (0.8 + b * 0.65) * pumpBoost,
+          1.4 + b * 0.25,
+          (0.8 + b * 0.75) * pumpBoost
+        );
+        muscles[side === 'l' ? 'tricepsL' : 'tricepsR'].scale.set(
+          (0.8 + t * 0.6) * pumpBoost,
+          1.35 + t * 0.2,
+          (0.8 + t * 0.7) * pumpBoost
+        );
+      });
+
+      // Glutes
+      const gVal = m('glutes', 'l');
+      const gScale = (0.88 + gVal * 0.48 + fatFactor * 0.16 + (isB ? 0.08 : 0.02)) * pumpBoost;
+      muscles.gluteL.scale.set(gScale, gScale * 0.96, gScale * 1.12);
+      muscles.gluteR.scale.set(gScale, gScale * 0.96, gScale * 1.12);
+
+      // Quads, Hams, Calves
+      ['l', 'r'].forEach(side => {
+        const q = m('quads', side);
+        const h = m('hams', side);
+        const c = m('calves', side);
+        muscles[side === 'l' ? 'quadL' : 'quadR'].scale.set(
+          (0.85 + q * 0.48 + fatFactor * 0.12) * pumpBoost,
+          1.95,
+          (0.82 + q * 0.58 + fatFactor * 0.12) * pumpBoost
+        );
+        muscles[side === 'l' ? 'hamL' : 'hamR'].scale.set(
+          (0.85 + h * 0.42 + fatFactor * 0.1) * pumpBoost,
+          1.8,
+          (0.8 + h * 0.52 + fatFactor * 0.1) * pumpBoost
+        );
+        muscles[side === 'l' ? 'calfL' : 'calfR'].scale.set(
+          (0.8 + c * 0.5) * pumpBoost,
+          1.6,
+          (0.85 + c * 0.55) * pumpBoost
+        );
+      });
+
+      updateStatsHUD();
+    }
+
+    function updatePose() {
+      if (autoAiRunning && autoAiPhase === 'lifting') {
+        return; // Motion controller drives joints during live auto-training
+      }
+      // Reset rotations smoothly via target
+      if (currentPose === 'stand') {
+    function updateAutoAiMotion(dt) {
+      const speedMult = aiState.speed || 1;
+      autoAiMotionT += dt * (1.8 + Math.min(speedMult, 5) * 0.35);
+      const wave = (Math.sin(autoAiMotionT * Math.PI * 2) + 1) * 0.5; // 0..1
+      const gaugePct = Math.round(wave * 100);
+      document.getElementById('autoai-gauge-bar').style.width = `${gaugePct}%`;
+
+      const exId = autoAiCurrentEx ? autoAiCurrentEx.id : 'bench';
+      const p = wave;
+
+      // Base neutral stance
+      joints.pelvis.position.y = 0.94;
+      joints.pelvis.rotation.set(0, 0, 0);
+      joints.torso.rotation.set(0, 0, 0);
+      joints.hipL.rotation.set(0, 0, 0);
+      joints.hipR.rotation.set(0, 0, 0);
+      joints.kneeL.rotation.set(0, 0, 0);
+      joints.kneeR.rotation.set(0, 0, 0);
+
+      if (exId === 'squat') {
+        joints.pelvis.position.y = 0.94 - p * 0.24;
+        joints.torso.rotation.x = p * 0.35;
+        joints.hipL.rotation.x = -p * 0.85;
+        joints.hipR.rotation.x = -p * 0.85;
+        joints.kneeL.rotation.x = p * 1.15;
+        joints.kneeR.rotation.x = p * 1.15;
+        joints.shoulderL.rotation.set(-0.6, 0, 0.35);
+        joints.shoulderR.rotation.set(-0.6, 0, -0.35);
+        joints.elbowL.rotation.set(-1.3, 0, 0);
+        joints.elbowR.rotation.set(-1.3, 0, 0);
+      } else if (exId === 'hip') {
+        joints.pelvis.position.y = 0.94 + p * 0.12;
+        joints.pelvis.rotation.x = -p * 0.32;
+        joints.hipL.rotation.x = -p * 0.45;
+        joints.hipR.rotation.x = -p * 0.45;
+        joints.kneeL.rotation.x = 0.55 + p * 0.25;
+        joints.kneeR.rotation.x = 0.55 + p * 0.25;
+        joints.shoulderL.rotation.set(0.1, 0, 0.18);
+        joints.shoulderR.rotation.set(0.1, 0, -0.18);
+      } else if (exId === 'ohp') {
+        joints.shoulderL.rotation.set(0, 0, 0.4 + p * 2.35);
+        joints.shoulderR.rotation.set(0, 0, -(0.4 + p * 2.35));
+        joints.elbowL.rotation.set(0, 0, (1 - p) * 1.2);
+        joints.elbowR.rotation.set(0, 0, -(1 - p) * 1.2);
+      } else if (exId === 'curl') {
+        joints.shoulderL.rotation.set(-0.2, 0, 0.12);
+        joints.shoulderR.rotation.set(-0.2, 0, -0.12);
+        joints.elbowL.rotation.set(-(0.1 + p * 1.85), 0, 0);
+        joints.elbowR.rotation.set(-(0.1 + p * 1.85), 0, 0);
+      } else if (exId === 'lat') {
+        joints.shoulderL.rotation.set(0, 0, 2.5 - p * 1.5);
+        joints.shoulderR.rotation.set(0, 0, -(2.5 - p * 1.5));
+        joints.elbowL.rotation.set(0, 0, -(0.2 + p * 1.2));
+        joints.elbowR.rotation.set(0, 0, 0.2 + p * 1.2);
+      } else {
+        // bench press style motion
+        joints.shoulderL.rotation.set(-0.8, 0, 0.6 + p * 0.9);
+        joints.shoulderR.rotation.set(-0.8, 0, -(0.6 + p * 0.9));
+        joints.elbowL.rotation.set(-0.4, 0, 0.8 * (1 - p * 0.6));
+        joints.elbowR.rotation.set(-0.4, 0, -0.8 * (1 - p * 0.6));
+      }
+
+      // Detect rep completion at peak
+      if (wave > 0.96 && !updateAutoAiMotion._repCounted) {
+        updateAutoAiMotion._repCounted = true;
+        autoAiRep += 1;
+        document.getElementById('autoai-rep').textContent = Math.min(autoAiTargetReps, autoAiRep);
+        muscleState.pump = Math.min(100, muscleState.pump + 1.2);
+        updateCharacterVisuals();
+        if (autoAiRep >= autoAiTargetReps) {
+          completeAutoAiDay(false);
+          autoAiRep = 0;
+          document.getElementById('autoai-rep').textContent = '0';
+        }
+      } else if (wave < 0.35) {
+        updateAutoAiMotion._repCounted = false;
+      }
+    }
+
+    function computeAiScore(ex, personalityKey, focusKey) {
+      const p = AI_PERSONALITIES[personalityKey] || AI_PERSONALITIES.diligent;
+      const gWeight = 0.30 + (p.scoreBias.G || 0);
+      const rWeight = 0.25 + (p.scoreBias.R || 0);
+      const sWeight = 0.20 + (p.scoreBias.S || 0);
+      const eWeight = 0.10 + (p.scoreBias.E || 0);
+      const vWeight = 0.10 + (p.scoreBias.V || 0);
+      const aWeight = 0.05;
+
+      const focusMap = {
+        shoulder: ['shoulder'],
+        back: ['back'],
+        arms: ['biceps', 'triceps'],
+        abs: ['abs'],
+        glutes: ['glutes'],
+        legs: ['quads', 'hams', 'calves'],
+      };
+
+      const targetIds = focusKey !== 'auto' && focusMap[focusKey] ? focusMap[focusKey] : null;
+      let G = 0.5;
+      if (targetIds) {
+        const hit = targetIds.some(id => (ex.weights[id] || 0) > 0.25);
+        G = hit ? 1.0 : 0.2;
+      } else {
+        // Lowest muscle gets higher goal fit
+        const avgWeights = Object.entries(ex.weights).map(([id, w]) => {
+          const val = (muscleState.current[id].l + muscleState.current[id].r) / 200;
+          return (1 - val) * w;
+        });
+        G = Math.min(1, avgWeights.reduce((a, b) => a + b, 0));
+      }
+
+      const R = Math.max(0, Math.min(1, 1 - bodyState.fatigue / 100));
+      const S = 0.72;
+      const E = 0.78;
+      const V = aiState.lastExerciseId === ex.id ? 0.35 : 0.95;
+      const A = 1.0;
+
+      return gWeight * G + rWeight * R + sWeight * S + eWeight * E + vWeight * V + aWeight * A;
+    }
+
+    function renderAiCapabilities() {
+      const el = document.getElementById('ai-capabilities-bars');
+      if (!el) return;
+      const caps = aiState.capabilities;
+      const avg = Object.values(caps).reduce((a, b) => a + b, 0) / AI_CAPABILITY_DEFS.length;
+      const lv = Math.max(1, Math.floor(avg / 8) + 1);
+      document.getElementById('autoai-lv').textContent = `Lv.${lv}`;
+      document.getElementById('autoai-xp').textContent = `${aiState.xp} XP`;
+
+      el.innerHTML = AI_CAPABILITY_DEFS.map(def => {
+        const val = Math.min(100, Math.round(caps[def.key] || 10));
+        return `
+          <div>
+            <div class="flex justify-between text-[9px] text-slate-300 mb-0.5">
+              <span>${def.label}</span>
+              <span class="text-emerald-400 font-semibold">${val}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-400 to-sky-400" style="width:${val}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAiDecisionLogs() {
+      const el = document.getElementById('ai-decision-log');
+      if (!el) return;
+      if (!aiState.decisionLogs.length) {
+        el.innerHTML = '<p class="text-slate-400">まだ判断ログはありません。</p>';
+        return;
+      }
+      el.innerHTML = aiState.decisionLogs.slice(0, 12).map(item => `
+        <div class="bg-slate-800/80 rounded-lg p-2 border border-slate-700/70 space-y-0.5">
+          <div class="flex justify-between text-[9px] text-emerald-300 font-bold">
+            <span>DAY ${item.day} • ${item.personality}</span>
+            <span>${item.state}</span>
+          </div>
+          <div class="text-slate-200"><span class="text-slate-400">計画:</span> ${item.prevPlan} → <strong class="text-sky-300">${item.newPlan}</strong></div>
+          <div class="text-slate-300"><span class="text-slate-400">理由:</span> ${item.reason}</div>
+          <div class="text-amber-200/90 italic">「${item.comment}」</div>
+        </div>
+      `).join('');
+    }
+
+    function completeAutoAiDay(forceRest = false) {
+      const pKey = aiState.personality;
+      const p = AI_PERSONALITIES[pKey] || AI_PERSONALITIES.diligent;
+      const prevPlan = autoAiCurrentEx ? `${autoAiCurrentEx.name} (${autoAiLoadKg}kg×${autoAiTargetReps})` : '初期計画';
+
+      // Safety Guard: NEVER disabled by personality
+      const safetyTriggered = forceRest || bodyState.fatigue >= 82;
+
+      bodyState.day += 1;
+      if (safetyTriggered) {
+        bodyState.fatigue = Math.max(0, bodyState.fatigue - 48);
+        muscleState.pump = Math.max(0, muscleState.pump * 0.25);
+        autoAiPhase = 'resting';
+        document.getElementById('autoai-exercise-badge').textContent = '安全ガード休養中';
+        aiState.xp += 15;
+        aiState.capabilities.fatigue = Math.min(100, aiState.capabilities.fatigue + 1.2);
+        aiState.capabilities.recovery = Math.min(100, aiState.capabilities.recovery + 1.2);
+
+        aiState.decisionLogs.unshift({
+          day: bodyState.day,
+          personality: p.label,
+          state: `疲労${Math.round(bodyState.fatigue)}%`,
+          prevPlan,
+          newPlan: '完全休養・回復優先',
+          reason: '安全制御が作動（性格に関わらず疲労上限を保護）',
+          comment: '今は無理をせず回復に徹します。明日の伸びにつなげます。',
+        });
+      } else {
+        const rank = Math.random() > 0.35 ? 'A' : 'S';
+        const mult = rank === 'S' ? 1.25 : 1.10;
+        applyTrainingResult(autoAiCurrentEx, rank, mult);
+        autoAiPhase = 'lifting';
+        aiState.lastExerciseId = autoAiCurrentEx.id;
+        aiState.xp += 25;
+        aiState.capabilities.selection = Math.min(100, aiState.capabilities.selection + 0.9);
+        aiState.capabilities.load = Math.min(100, aiState.capabilities.load + 0.8);
+        aiState.capabilities.form = Math.min(100, aiState.capabilities.form + 1.0);
+        aiState.capabilities.planning = Math.min(100, aiState.capabilities.planning + 0.7);
+
+        const newPlan = `${autoAiCurrentEx.name} (${autoAiLoadKg}kg×${autoAiTargetReps})`;
+        const changed = prevPlan !== newPlan;
+        aiState.decisionLogs.unshift({
+          day: bodyState.day,
+          personality: p.label,
+          state: `疲労${Math.round(bodyState.fatigue)}% / 評価${rank}`,
+          prevPlan,
+          newPlan,
+          reason: changed ? `重点(${aiState.focus})と回復バランスを最適化` : '計画通り完遂・負荷維持',
+          comment: pKey === 'competitive'
+            ? '前回より確実に効かせた。次のセットも記録を更新する。'
+            : pKey === 'cautious'
+              ? 'フォームと安全域を守りながら着実に刺激を入れました。'
+              : '良い軌道で刺激が入りました。この調子で積み上げます。',
+        });
+
+        // Plan next exercise for the new day
+        planNextAutoAiExercise();
+      }
+
+      aiState.decisionLogs = aiState.decisionLogs.slice(0, 20);
+      renderAiCapabilities();
+      renderAiDecisionLogs();
+      saveState(false);
+    }
+
+    function planNextAutoAiExercise() {
+      const scored = EXERCISES.map(ex => ({
+        ex,
+        score: computeAiScore(ex, aiState.personality, aiState.focus),
+      })).sort((a, b) => b.score - a.score);
+
+      autoAiCurrentEx = scored[0].ex;
+      const p = AI_PERSONALITIES[aiState.personality] || AI_PERSONALITIES.diligent;
+      const baseLoad = 35 + (bodyState.day * 0.4);
+      autoAiLoadKg = Math.max(15, Math.round(baseLoad * (1 + p.loadDelta)));
+      autoAiTargetReps = aiState.personality === 'easygoing' ? 8 : 10;
+      autoAiRep = 0;
+      document.getElementById('autoai-exercise-badge').textContent = `${autoAiCurrentEx.name} (${autoAiLoadKg}kg)`;
+      document.getElementById('autoai-rep').textContent = '0';
+    }
+
+    function setAutoAiRunning(running) {
+      autoAiRunning = running;
+      const pill = document.getElementById('autoai-status-pill');
+      const hudState = document.getElementById('hud-ai-state');
+      const navDot = document.getElementById('nav-ai-dot');
+      if (running) {
+        planNextAutoAiExercise();
+        autoAiPhase = 'lifting';
+        pill.textContent = `LIVE ${aiState.speed}x`;
+        pill.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 font-bold';
+        hudState.textContent = `稼働中 (${aiState.speed}x)`;
+        navDot.classList.remove('hidden');
+      } else {
+        autoAiPhase = 'idle';
+        pill.textContent = 'PAUSED';
+        pill.className = 'text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-600';
+        hudState.textContent = '待機';
+        navDot.classList.add('hidden');
+        updatePose();
+      }
+    }
+
+    function updateStatsHUD() {
+      let totalKg = 24.0; // base skeletal + organs
+      MUSCLE_DEFS.forEach(def => {
+        const avg = (muscleState.current[def.id].l + muscleState.current[def.id].r) / 200;
+        totalKg += def.baseWeight * (0.6 + avg * 0.8);
+      });
+      if (bodyState.type === 'B') totalKg *= 1.05;
+
+      document.getElementById('stat-height').textContent = bodyState.height;
+      document.getElementById('val-height').textContent = bodyState.height;
+      document.getElementById('stat-bodyfat').textContent = bodyState.bodyFat.toFixed(1);
+      document.getElementById('val-bodyfat').textContent = bodyState.bodyFat.toFixed(1);
+      document.getElementById('stat-muscle-mass').textContent = totalKg.toFixed(1);
+      document.getElementById('stat-pump').textContent = Math.round(muscleState.pump);
+      document.getElementById('val-pump-left').textContent = Math.round(muscleState.pump);
+      document.getElementById('bar-pump-left').style.width = `${Math.min(100, muscleState.pump)}%`;
+      document.getElementById('hud-day').textContent = bodyState.day;
+      document.getElementById('hud-fatigue').textContent = `${Math.round(bodyState.fatigue)}%`;
+    }
+
+    // =========================================================
+    // 4. UI Generation & Bindings
+    // =========================================================
+    function renderMuscleSliders() {
+      const container = document.getElementById('muscle-sliders-container');
+      container.innerHTML = '';
+
+      MUSCLE_DEFS.forEach(def => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'space-y-1';
+
+        if (muscleState.separateLR && def.bilateral) {
+          wrapper.innerHTML = `
+            <div class="text-[11px] font-medium text-slate-200">${def.label}</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400"><span>左 L</span><span class="text-sky-400 font-semibold">${Math.round(muscleState.current[def.id].l)}%</span></div>
+                <input type="range" min="0" max="100" value="${muscleState.current[def.id].l}" data-muscle="${def.id}" data-side="l" class="fe-slider muscle-input">
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-slate-400"><span>右 R</span><span class="text-sky-400 font-semibold">${Math.round(muscleState.current[def.id].r)}%</span></div>
+                <input type="range" min="0" max="100" value="${muscleState.current[def.id].r}" data-muscle="${def.id}" data-side="r" class="fe-slider muscle-input">
+              </div>
+            </div>
+          `;
+        } else {
+          const val = Math.round(muscleState.current[def.id].l);
+          wrapper.innerHTML = `
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-200 font-medium">${def.label}</span>
+              <span class="text-sky-400 font-semibold slider-val">${val}%</span>
+            </div>
+            <input type="range" min="0" max="100" value="${val}" data-muscle="${def.id}" data-side="both" class="fe-slider muscle-input">
+          `;
+        }
+        container.appendChild(wrapper);
+      });
+
+      container.querySelectorAll('.muscle-input').forEach(input => {
+        input.addEventListener('input', e => {
+          const id = e.target.dataset.muscle;
+          const side = e.target.dataset.side;
+          const v = Number(e.target.value);
+          if (side === 'both') {
+            muscleState.current[id].l = v;
+            muscleState.current[id].r = v;
+            e.target.previousElementSibling.querySelector('.slider-val').textContent = `${v}%`;
+          } else {
+            muscleState.current[id][side] = v;
+            e.target.previousElementSibling.querySelector('span:last-child').textContent = `${v}%`;
+          }
+          updateCharacterVisuals();
+        });
+      });
+    }
+
+    function renderPalettes() {
+      const fillPalette = (elId, colors, currentVal, onSelect) => {
+        const el = document.getElementById(elId);
+        if (!el) return;
+        el.innerHTML = '';
+        colors.forEach(c => {
+          const btn = document.createElement('button');
+          btn.className = `w-full aspect-square rounded-lg border-2 transition transform hover:scale-110 ${c === currentVal ? 'border-sky-400 shadow-md shadow-sky-400/50 scale-105' : 'border-slate-600/80'}`;
+          btn.style.backgroundColor = c;
+          btn.addEventListener('click', () => onSelect(c));
+          el.appendChild(btn);
+        });
+      };
+
+      const setSkin = c => { bodyState.skinColor = c; renderPalettes(); updateCharacterVisuals(); };
+      const setHair = c => { bodyState.hairColor = c; renderPalettes(); updateCharacterVisuals(); };
+      const setSuit = c => { bodyState.suitColor = c; renderPalettes(); updateCharacterVisuals(); };
+
+      fillPalette('left-skin-palette', SKIN_COLORS, bodyState.skinColor, setSkin);
+      fillPalette('right-skin-palette', SKIN_COLORS, bodyState.skinColor, setSkin);
+      fillPalette('left-hair-palette', HAIR_COLORS, bodyState.hairColor, setHair);
+      fillPalette('right-hair-palette', HAIR_COLORS, bodyState.hairColor, setHair);
+      fillPalette('suit-palette', SUIT_COLORS, bodyState.suitColor, setSuit);
+    }
+
+    function renderBodyTypeButtons() {
+      document.querySelectorAll('.type-btn').forEach(btn => {
+        const active = btn.dataset.type === bodyState.type;
+        btn.className = `type-btn py-2 px-2 rounded-xl text-[11px] font-semibold border transition text-center ${
+          active
+            ? 'bg-sky-500/25 border-sky-400 text-sky-200 shadow-inner'
+            : 'bg-slate-800/70 border-slate-600/70 text-slate-400 hover:text-white'
+        }`;
+      });
+    }
+
+    function renderExercises() {
+      const el = document.getElementById('exercise-list');
+      el.innerHTML = '';
+      EXERCISES.forEach(ex => {
+        const active = ex.id === selectedExerciseId;
+        const btn = document.createElement('button');
+        btn.className = `py-2 px-2 rounded-xl text-[11px] font-semibold border transition text-left ${
+          active ? 'bg-sky-500/25 border-sky-400 text-white' : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:border-slate-500'
+        }`;
+        btn.textContent = ex.name;
+        btn.addEventListener('click', () => {
+          selectedExerciseId = ex.id;
+          document.getElementById('ex-name').textContent = ex.name;
+          document.getElementById('ex-target').textContent = ex.targetsText;
+          renderExercises();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderCompareList() {
+      const el = document.getElementById('compare-list');
+      el.innerHTML = '';
+      MUSCLE_DEFS.forEach(def => {
+        const base = (muscleState.baseline[def.id].l + muscleState.baseline[def.id].r) / 2;
+        const curr = (muscleState.current[def.id].l + muscleState.current[def.id].r) / 2;
+        const diff = curr - base;
+        const diffColor = diff > 0.05 ? 'text-emerald-400' : diff < -0.05 ? 'text-rose-400' : 'text-slate-400';
+        const sign = diff > 0 ? '+' : '';
+        const row = document.createElement('div');
+        row.className = 'bg-slate-900/60 rounded-xl p-2 border border-slate-700/50 space-y-1';
+        row.innerHTML = `
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-200 font-medium">${def.label}</span>
+            <span class="font-bold ${diffColor}">${sign}${diff.toFixed(1)}%</span>
+          </div>
+          <div class="relative w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div class="absolute top-0 bottom-0 left-0 bg-slate-500/60" style="width:${base}%"></div>
+            <div class="absolute top-0 bottom-0 left-0 bg-sky-400" style="width:${curr}%"></div>
+          </div>
+          <div class="flex justify-between text-[9px] text-slate-400">
+            <span>基準 ${base.toFixed(1)}%</span>
+            <span>現在 ${curr.toFixed(1)}%</span>
+          </div>
+        `;
+        el.appendChild(row);
+      });
+    }
+
+    function addLog(msg, rank = null) {
+      const logEl = document.getElementById('training-log');
+      const p = document.createElement('p');
+      p.className = 'border-b border-slate-800 pb-1';
+      if (rank) {
+        p.innerHTML = `<span class="rank-badge-${rank} px-1 rounded font-bold text-[9px] mr-1">${rank}</span> ${msg}`;
+      } else {
+        p.textContent = msg;
+      }
+      logEl.prepend(p);
+    }
+
+    // Mode Switching
+    document.querySelectorAll('.mode-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.mode;
+        document.querySelectorAll('.mode-tab').forEach(b => {
+          const isAct = b.dataset.mode === mode;
+          b.className = `mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${isAct ? 'bg-sky-500 text-white shadow' : 'text-slate-300 hover:text-white'}`;
+        });
+        document.getElementById('left-panel-custom').classList.toggle('hidden', mode !== 'custom');
+        document.getElementById('left-panel-training').classList.toggle('hidden', mode !== 'training');
+        document.getElementById('left-panel-autoai').classList.toggle('hidden', mode !== 'autoai');
+        document.getElementById('left-panel-compare').classList.toggle('hidden', mode !== 'compare');
+        if (mode === 'compare') renderCompareList();
+        if (mode === 'autoai') {
+          renderAiCapabilities();
+          renderAiDecisionLogs();
+        }
+      });
+    });
+
+    // Auto-AI Controls
+    document.getElementById('btn-ai-play').addEventListener('click', () => {
+      setAutoAiRunning(true);
+      showToast(`AI自動トレーニングを開始しました (${aiState.speed}x)`);
+    });
+    document.getElementById('btn-ai-pause').addEventListener('click', () => {
+      setAutoAiRunning(false);
+      showToast('AI自動トレーニングを一時停止しました');
+    });
+    document.getElementById('btn-ai-step').addEventListener('click', () => {
+      planNextAutoAiExercise();
+      completeAutoAiDay(false);
+      showToast(`DAY ${bodyState.day} のAI自律サイクルを実行しました`);
+    });
+    document.querySelectorAll('.ai-speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aiState.speed = Number(btn.dataset.speed);
+        document.querySelectorAll('.ai-speed-btn').forEach(b => {
+          const act = Number(b.dataset.speed) === aiState.speed;
+          b.className = `ai-speed-btn py-1 rounded-lg text-[11px] ${act ? 'font-bold bg-emerald-500 text-white' : 'font-semibold bg-slate-800 text-slate-300 border border-slate-700'}`;
+        });
+        if (autoAiRunning) setAutoAiRunning(true);
+      });
+    });
+    document.getElementById('select-ai-personality').addEventListener('change', e => {
+      aiState.personality = e.target.value;
+      saveState(false);
+    });
+    document.getElementById('select-ai-focus').addEventListener('change', e => {
+      aiState.focus = e.target.value;
+      saveState(false);
+    });
+
+    // Simple Autonomous AI
+    document.getElementById('btn-ai-day').addEventListener('click', () => {
+      if (bodyState.fatigue >= 65) {
+        bodyState.day += 1;
+        bodyState.fatigue = Math.max(0, bodyState.fatigue - 45);
+        muscleState.pump = Math.max(0, muscleState.pump * 0.25);
+        addLog(`DAY ${bodyState.day} [AI判断]: 疲労が高いため休養日に設定しました。`);
+      } else {
+        // Choose exercise targeting the least developed muscle
+        let lowestId = MUSCLE_DEFS[0].id;
+        let lowestVal = 999;
+        MUSCLE_DEFS.forEach(def => {
+          const avg = (muscleState.current[def.id].l + muscleState.current[def.id].r) / 2;
+          if (avg < lowestVal) { lowestVal = avg; lowestId = def.id; }
+        });
+        const bestEx = EXERCISES.find(ex => ex.weights[lowestId]) || EXERCISES[Math.floor(Math.random() * EXERCISES.length)];
+        const rank = Math.random() > 0.35 ? 'A' : 'S';
+        const mult = rank === 'S' ? 1.25 : 1.10;
+        bodyState.day += 1;
+        applyTrainingResult(bestEx, rank, mult);
+        addLog(`[AI判断]: 成長余地の大きい部位を優先し「${bestEx.name}」を選択しました。`);
+      }
+      updateCharacterVisuals();
+      saveState(false);
+    });
+
+    // =========================================================
+    // 6. Initialize & Animation Loop
+    // =========================================================
+    loadState();
+    document.getElementById('slider-height').value = bodyState.height;
+    document.getElementById('slider-bodyfat').value = bodyState.bodyFat;
+    renderBodyTypeButtons();
+    renderPalettes();
+    renderMuscleSliders();
+    renderExercises();
+    document.getElementById('select-ai-personality').value = aiState.personality;
+    document.getElementById('select-ai-focus').value = aiState.focus;
+    renderAiCapabilities();
+    renderAiDecisionLogs();
+    updatePose();
+    updateCharacterVisuals();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Subtle breathing animation
+      const t = clock.getElapsedTime();
+      if (joints.torso) {
+        joints.torso.scale.y = 1 + Math.sin(t * 2.2) * 0.008;
+      }
+
+      // Training gauge update
+      if (isHolding) {
+        gaugeVal += gaugeDir * dt * 115;
+        if (gaugeVal >= 100) { gaugeVal = 100; gaugeDir = -1; }
+        if (gaugeVal <= 0) { gaugeVal = 0; gaugeDir = 1; }
+        gaugeBar.style.width = `${gaugeVal}%`;
+      }
+
+      // Autonomous AI real-time loop
+      if (autoAiRunning) {
+        updateAutoAiMotion(dt);
+        if (aiState.speed >= 5) {
+          autoAiDayAccumulator += dt * (aiState.speed * 0.45);
+          if (autoAiDayAccumulator >= 1.0) {
+            autoAiDayAccumulator = 0;
+            completeAutoAiDay(false);
+          }
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      animate();
+    };
+  </script>
+</body>
+</html>
