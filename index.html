@@ -18,429 +18,124 @@
       --danger: #ff5e5b;
     }
 
-    * {
-      box-sizing: border-box;
-      user-select: none;
-    }
-
+    * { box-sizing: border-box; user-select: none; }
     html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       background: radial-gradient(circle at 50% 42%, #232834 0%, #111318 68%, #0a0b0e 100%);
       color: var(--text-main);
       font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", system-ui, sans-serif;
     }
+    #canvas-container { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
 
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-    }
-
-    /* Header */
     .top-bar {
-      position: fixed;
-      top: 12px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 8px 16px;
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      border-radius: 999px;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-      font-size: 12px;
+      position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 20;
+      display: flex; align-items: center; gap: 14px; padding: 8px 16px;
+      background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 999px;
+      backdrop-filter: blur(12px); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); font-size: 12px;
     }
-    .brand {
-      font-weight: 800;
-      letter-spacing: 0.14em;
-      font-size: 13px;
-      color: #ffffff;
-    }
-    .brand span {
-      color: var(--accent);
-    }
-    .top-stat {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      color: var(--text-sub);
-    }
-    .top-stat strong {
-      color: var(--text-main);
-      font-variant-numeric: tabular-nums;
-    }
+    .brand { font-weight: 800; letter-spacing: 0.14em; font-size: 13px; color: #fff; }
+    .brand span { color: var(--accent); }
+    .top-stat { display: flex; align-items: center; gap: 6px; color: var(--text-sub); }
+    .top-stat strong { color: var(--text-main); font-variant-numeric: tabular-nums; }
     .badge-auto {
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(56, 211, 159, 0.18);
-      color: var(--ok);
-      border: 1px solid rgba(56, 211, 159, 0.4);
+      padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(56, 211, 159, 0.18); color: var(--ok); border: 1px solid rgba(56, 211, 159, 0.4);
     }
-    .badge-auto.paused {
-      background: rgba(245, 185, 66, 0.16);
-      color: var(--warn);
-      border-color: rgba(245, 185, 66, 0.35);
-    }
+    .badge-auto.paused { background: rgba(245, 185, 66, 0.16); color: var(--warn); border-color: rgba(245, 185, 66, 0.35); }
 
-    /* Side Panels */
     .panel {
-      position: fixed;
-      top: 64px;
-      bottom: 68px;
-      width: 280px;
-      z-index: 15;
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      border-radius: 14px;
-      backdrop-filter: blur(14px);
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
+      position: fixed; top: 64px; bottom: 68px; width: 280px; z-index: 15;
+      background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 14px;
+      backdrop-filter: blur(14px); box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+      display: flex; flex-direction: column; overflow: hidden;
     }
     .panel-left { left: 14px; }
     .panel-right { right: 14px; }
 
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      border-bottom: 1px solid var(--panel-border);
-      background: rgba(255, 255, 255, 0.02);
-    }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--panel-border); }
     .tab-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-sub);
-      padding: 10px 4px;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-      transition: all 0.2s;
+      background: transparent; border: none; color: var(--text-sub); padding: 10px 4px;
+      font-size: 11px; font-weight: 700; cursor: pointer; border-bottom: 2px solid transparent;
     }
-    .tab-btn:hover { color: var(--text-main); }
-    .tab-btn.active {
-      color: #fff;
-      border-bottom-color: var(--accent);
-      background: rgba(79, 156, 255, 0.08);
-    }
+    .tab-btn.active { color: #fff; border-bottom-color: var(--accent); background: rgba(79, 156, 255, 0.08); }
 
-    .panel-body {
-      padding: 12px;
-      overflow-y: auto;
-      flex: 1;
-      scrollbar-width: thin;
-      scrollbar-color: rgba(255,255,255,0.2) transparent;
-    }
+    .panel-body { padding: 12px; overflow-y: auto; flex: 1; }
     .panel-section-title {
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-sub);
-      margin: 10px 0 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--text-sub);
+      margin: 10px 0 8px; display: flex; justify-content: space-between; align-items: center;
     }
     .panel-section-title:first-child { margin-top: 0; }
 
-    .control-row {
-      margin-bottom: 10px;
-    }
-    .control-label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      margin-bottom: 4px;
-      color: #d6dce8;
-    }
-    .control-label span.val {
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-      font-weight: 600;
-    }
+    .control-row { margin-bottom: 10px; }
+    .control-label { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; color: #d6dce8; }
+    .control-label span.val { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 600; }
     input[type="range"] {
-      width: 100%;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.14);
-      outline: none;
-      appearance: none;
-      cursor: pointer;
+      width: 100%; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.14);
+      outline: none; appearance: none; cursor: pointer;
     }
     input[type="range"]::-webkit-slider-thumb {
-      appearance: none;
-      width: 13px;
-      height: 13px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent-glow);
-      cursor: pointer;
+      appearance: none; width: 13px; height: 13px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 8px var(--accent-glow); cursor: pointer;
     }
 
     select, button.btn {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text-main);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 12px;
-      cursor: pointer;
-      transition: all 0.18s;
+      width: 100%; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-main); border-radius: 8px; padding: 7px 10px; font-size: 12px; cursor: pointer;
     }
-    select:hover, button.btn:hover {
-      background: rgba(255, 255, 255, 0.13);
-      border-color: rgba(255, 255, 255, 0.3);
-    }
+    select:hover, button.btn:hover { background: rgba(255, 255, 255, 0.13); }
     select option { background: #191d26; color: #fff; }
+    .btn-primary { background: rgba(79, 156, 255, 0.22); border-color: rgba(79, 156, 255, 0.55); color: #fff; font-weight: 700; }
+    .btn-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 8px; }
+    .btn-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 8px; }
+    .btn-chip { padding: 5px 4px; font-size: 11px; font-weight: 600; }
+    .btn-chip.active { background: var(--accent); border-color: var(--accent); color: #0b0e14; }
 
-    .btn-primary {
-      background: rgba(79, 156, 255, 0.22);
-      border-color: rgba(79, 156, 255, 0.55);
-      color: #fff;
-      font-weight: 700;
-    }
-    .btn-primary:hover {
-      background: rgba(79, 156, 255, 0.35);
-    }
-    .btn-row {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .btn-row-4 {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 5px;
-      margin-bottom: 8px;
-    }
-    .btn-chip {
-      padding: 5px 4px;
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .btn-chip.active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #0b0e14;
-    }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+    .stat-box { background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 7px 8px; }
+    .stat-box .k { font-size: 10px; color: var(--text-sub); }
+    .stat-box .v { font-size: 13px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    .stat-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      margin-bottom: 10px;
-    }
-    .stat-box {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
-      padding: 7px 8px;
-    }
-    .stat-box .k {
-      font-size: 10px;
-      color: var(--text-sub);
-    }
-    .stat-box .v {
-      font-size: 13px;
-      font-weight: 700;
-      margin-top: 2px;
-      font-variant-numeric: tabular-nums;
-    }
+    .bar-track { width: 100%; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin-top: 3px; }
+    .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f9cff, #38d39f); transition: width 0.25s ease; }
+    .bar-fill.fatigue { background: linear-gradient(90deg, #f5b942, #ff5e5b); }
 
-    .bar-track {
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
-      overflow: hidden;
-      margin-top: 3px;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #4f9cff, #38d39f);
-      transition: width 0.25s ease;
-    }
-    .bar-fill.fatigue {
-      background: linear-gradient(90deg, #f5b942, #ff5e5b);
-    }
+    .color-row { display: flex; gap: 6px; margin-bottom: 8px; }
+    .swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); cursor: pointer; }
 
-    .color-row {
-      display: flex;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
-    .swatch {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.25);
-      cursor: pointer;
-      transition: transform 0.15s;
-    }
-    .swatch:hover { transform: scale(1.12); }
-
-    /* AI Log */
-    .ai-log-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 175px;
-      overflow-y: auto;
-      padding-right: 2px;
-    }
-    .ai-log-item {
-      background: rgba(255, 255, 255, 0.04);
-      border-left: 3px solid var(--accent);
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 11px;
-      line-height: 1.4;
-    }
+    .ai-log-list { display: flex; flex-direction: column; gap: 6px; max-height: 170px; overflow-y: auto; }
+    .ai-log-item { background: rgba(255, 255, 255, 0.04); border-left: 3px solid var(--accent); border-radius: 6px; padding: 6px 8px; font-size: 11px; }
     .ai-log-item.rest { border-left-color: var(--ok); }
-    .ai-log-item .head {
-      display: flex;
-      justify-content: space-between;
-      font-weight: 700;
-      color: #fff;
-      margin-bottom: 2px;
-    }
+    .ai-log-item .head { font-weight: 700; color: #fff; margin-bottom: 2px; }
     .ai-log-item .body { color: #c4cbd8; }
 
-    /* Live training banner */
     .workout-pill {
-      position: fixed;
-      top: 62px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 16;
-      background: rgba(16, 19, 26, 0.85);
-      border: 1px solid rgba(79, 156, 255, 0.4);
-      border-radius: 12px;
-      padding: 8px 16px;
-      min-width: 240px;
-      text-align: center;
-      backdrop-filter: blur(10px);
+      position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 16;
+      background: rgba(16, 19, 26, 0.85); border: 1px solid rgba(79, 156, 255, 0.4);
+      border-radius: 12px; padding: 8px 16px; min-width: 240px; text-align: center; backdrop-filter: blur(10px);
     }
-    .workout-pill .title {
-      font-size: 12px;
-      font-weight: 700;
-      color: #fff;
-    }
-    .workout-pill .sub {
-      font-size: 11px;
-      color: var(--text-sub);
-      margin-top: 2px;
-    }
+    .workout-pill .title { font-size: 12px; font-weight: 700; color: #fff; }
+    .workout-pill .sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
 
-    /* Bottom Camera Bar */
     .bottom-bar {
-      position: fixed;
-      bottom: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      border-radius: 999px;
-      backdrop-filter: blur(12px);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px;
+      background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 999px;
     }
-    .bottom-bar button {
-      width: auto;
-      padding: 6px 11px;
-      font-size: 11px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
+    .bottom-bar button { width: auto; padding: 6px 11px; font-size: 11px; border-radius: 999px; white-space: nowrap; }
 
-    /* Support Dev Button (Ko-fi) */
     .fe-support-btn {
-      position: fixed;
-      right: 16px;
-      bottom: 16px;
-      z-index: 40;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: rgba(24, 26, 31, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: rgba(235, 238, 245, 0.85);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-      text-decoration: none;
-      backdrop-filter: blur(8px);
-      opacity: 0.72;
-      transition: opacity 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+      position: fixed; right: 16px; bottom: 16px; z-index: 40;
+      display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px;
+      background: rgba(24, 26, 31, 0.78); border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(235, 238, 245, 0.85); font-size: 12px; font-weight: 600; text-decoration: none;
+      backdrop-filter: blur(8px); opacity: 0.75;
     }
-    .fe-support-btn:hover,
-    .fe-support-btn:focus-visible {
-      opacity: 1;
-      transform: translateY(-1px);
-      border-color: rgba(255, 255, 255, 0.38);
-      color: #ffffff;
-    }
-    .fe-support-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #ff5e5b;
-      box-shadow: 0 0 8px rgba(255, 94, 91, 0.8);
-    }
+    .fe-support-btn:hover { opacity: 1; color: #fff; border-color: rgba(255, 255, 255, 0.38); }
+    .fe-support-dot { width: 7px; height: 7px; border-radius: 50%; background: #ff5e5b; box-shadow: 0 0 8px rgba(255, 94, 91, 0.8); }
 
     .hidden { display: none !important; }
-
-    details.manual-box {
-      margin-top: 8px;
-      border: 1px solid rgba(255,255,255,0.12);
-      border-radius: 8px;
-      padding: 6px 8px;
-      background: rgba(255,255,255,0.03);
-    }
-    details.manual-box summary {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--text-sub);
-      cursor: pointer;
-    }
-
-    .compare-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 11px;
-      padding: 4px 0;
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-    }
+    .compare-row { display: flex; justify-content: space-between; font-size: 11px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
     .delta-pos { color: var(--ok); font-weight: 700; }
-
-    @media (max-width: 900px) {
-      .panel { width: 230px; }
-      .fe-support-btn { right: 12px; bottom: 66px; font-size: 11px; padding: 6px 10px; }
-    }
   </style>
   <script type="importmap">
     {
@@ -454,84 +149,70 @@
 <body>
   <div id="canvas-container"></div>
 
-  <!-- Top Bar -->
   <header class="top-bar">
     <div class="brand">FORM<span>_</span>EVOLVE</div>
     <div class="top-stat">Day <strong id="top-day">1</strong></div>
     <div class="top-stat">推定筋量 <strong id="top-muscle">26.0 kg</strong></div>
-    <div class="top-stat">体脂肪 <strong id="top-fat">19.5%</strong></div>
+    <div class="top-stat">達成率 <strong id="top-goal">0%</strong></div>
     <div class="badge-auto" id="badge-auto">AI AUTO ON</div>
   </header>
 
-  <!-- Live AI Status Pill -->
   <div class="workout-pill" id="workout-pill">
     <div class="title" id="pill-title">AI自動トレーニング実行中</div>
-    <div class="sub" id="pill-sub">初期化中...</div>
-    <div class="bar-track" style="margin-top:6px;">
-      <div class="bar-fill" id="pill-progress" style="width: 0%;"></div>
-    </div>
+    <div class="sub" id="pill-sub">目標体型（添付画像プリセット）へ育成中</div>
+    <div class="bar-track" style="margin-top:6px;"><div class="bar-fill" id="pill-progress" style="width: 0%;"></div></div>
   </div>
 
-  <!-- Left Panel: Character Customizer -->
   <aside class="panel panel-left">
     <div class="tabs">
       <button class="tab-btn active" data-ltab="muscle">MUSCLE</button>
       <button class="tab-btn" data-ltab="body">BODY</button>
-      <button class="tab-btn" data-ltab="compare">比較</button>
+      <button class="tab-btn" data-ltab="compare">目標/比較</button>
     </div>
     <div class="panel-body">
-      <!-- MUSCLE Tab -->
       <div id="ltab-muscle">
         <div class="panel-section-title">
           <span>部位別ボリューム</span>
-          <label style="font-weight:500;cursor:pointer;">
-            <input type="checkbox" id="toggle-asym" /> 左右個別
-          </label>
+          <label style="font-weight:500;cursor:pointer;"><input type="checkbox" id="toggle-asym" /> 左右個別</label>
         </div>
         <div id="muscle-sliders"></div>
       </div>
 
-      <!-- BODY Tab -->
       <div id="ltab-body" class="hidden">
         <div class="panel-section-title">体型タイプ</div>
         <div class="btn-row">
-          <button class="btn btn-chip" id="btn-type-a">TYPE A (SLIM)</button>
-          <button class="btn btn-chip active" id="btn-type-b">TYPE B (ATHLETIC)</button>
-        </div>
-
-        <div class="control-row">
-          <div class="control-label"><span>身長</span><span class="val" id="val-height">166 cm</span></div>
-          <input type="range" id="range-height" min="152" max="182" step="1" value="166" />
+          <button class="btn btn-chip" id="btn-type-a">TYPE A</button>
+          <button class="btn btn-chip active" id="btn-type-b">TYPE B (GOAL)</button>
         </div>
         <div class="control-row">
-          <div class="control-label"><span>体脂肪率</span><span class="val" id="val-fat">19.5 %</span></div>
-          <input type="range" id="range-fat" min="11" max="32" step="0.5" value="19.5" />
+          <div class="control-label"><span>身長</span><span class="val" id="val-height">168 cm</span></div>
+          <input type="range" id="range-height" min="152" max="182" step="1" value="168" />
         </div>
         <div class="control-row">
-          <div class="control-label"><span>肌ツヤ / 汗ハイライト</span><span class="val" id="val-gloss">78 %</span></div>
-          <input type="range" id="range-gloss" min="20" max="100" step="1" value="78" />
+          <div class="control-label"><span>体脂肪率</span><span class="val" id="val-fat">16.5 %</span></div>
+          <input type="range" id="range-fat" min="11" max="32" step="0.5" value="16.5" />
         </div>
-
-        <div class="panel-section-title">肌トーン</div>
-        <div class="color-row" id="skin-swatches"></div>
-
-        <div class="panel-section-title">ウェアカラー</div>
-        <div class="color-row" id="wear-swatches"></div>
-
-        <div class="panel-section-title">髪カラー</div>
-        <div class="color-row" id="hair-swatches"></div>
+        <div class="control-row">
+          <div class="control-label"><span>肌ツヤ / 汗ハイライト</span><span class="val" id="val-gloss">86 %</span></div>
+          <input type="range" id="range-gloss" min="20" max="100" step="1" value="86" />
+        </div>
+        <div class="panel-section-title">肌トーン</div><div class="color-row" id="skin-swatches"></div>
+        <div class="panel-section-title">ウェアカラー</div><div class="color-row" id="wear-swatches"></div>
+        <div class="panel-section-title">髪カラー</div><div class="color-row" id="hair-swatches"></div>
       </div>
 
-      <!-- COMPARE Tab -->
       <div id="ltab-compare" class="hidden">
-        <div class="panel-section-title">基準日との成長比較</div>
-        <button class="btn btn-primary" id="btn-set-baseline" style="margin-bottom:8px;">現在を基準日として記録</button>
+        <div class="panel-section-title">目標体型（添付画像）</div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-apply-goal-look">見た目・目標を適用</button>
+          <button class="btn" id="btn-snap-goal">今すぐ目標値へ</button>
+        </div>
+        <button class="btn" id="btn-set-baseline" style="margin-bottom:8px;">現在を基準日として記録</button>
         <div id="compare-list"></div>
       </div>
     </div>
   </aside>
 
-  <!-- Right Panel: Autonomous AI & View -->
   <aside class="panel panel-right">
     <div class="tabs">
       <button class="tab-btn active" data-rtab="ai">AI育成</button>
@@ -539,7 +220,6 @@
       <button class="tab-btn" data-rtab="save">保存</button>
     </div>
     <div class="panel-body">
-      <!-- AI Tab -->
       <div id="rtab-ai">
         <div class="panel-section-title">完全自動トレーニング（デフォルトON）</div>
         <div class="btn-row">
@@ -552,20 +232,16 @@
           <button class="btn btn-chip" data-speed="5">5x</button>
           <button class="btn btn-chip" data-speed="10">10x</button>
         </div>
-
         <div class="stat-grid">
           <div class="stat-box">
-            <div class="k">疲労度</div>
-            <div class="v" id="stat-fatigue">18%</div>
+            <div class="k">疲労度</div><div class="v" id="stat-fatigue">18%</div>
             <div class="bar-track"><div class="bar-fill fatigue" id="bar-fatigue" style="width:18%;"></div></div>
           </div>
           <div class="stat-box">
-            <div class="k">一時パンプ</div>
-            <div class="v" id="stat-pump">+0.0%</div>
+            <div class="k">一時パンプ</div><div class="v" id="stat-pump">+0.0%</div>
             <div class="bar-track"><div class="bar-fill" id="bar-pump" style="width:0%;"></div></div>
           </div>
         </div>
-
         <div class="control-row">
           <div class="control-label"><span>AI性格</span></div>
           <select id="select-personality">
@@ -577,49 +253,29 @@
             <option value="easygoing">マイペース（低ストレス）</option>
           </select>
         </div>
-
         <div class="control-row">
           <div class="control-label"><span>重点部位</span></div>
           <select id="select-focus">
-            <option value="auto">自動バランス</option>
+            <option value="goal">目標体型へ自動優先</option>
             <option value="shoulders">肩（三角筋）</option>
             <option value="back">背中（広背筋）</option>
             <option value="arms">腕（二頭・三頭）</option>
-            <option value="abs">腹部（腹直筋）</option>
+            <option value="abs">腹部（体幹）</option>
             <option value="glutes">臀部（大臀筋）</option>
             <option value="legs">脚（大腿四頭・ふくらはぎ）</option>
           </select>
         </div>
-
         <div class="panel-section-title">AI判断ログ</div>
         <div class="ai-log-list" id="ai-log-list"></div>
-
-        <details class="manual-box">
-          <summary>手動トレーニング（サブ機能）</summary>
-          <div style="margin-top:8px;">
-            <select id="select-manual-ex" style="margin-bottom:6px;">
-              <option value="squat">スクワット（脚・臀部）</option>
-              <option value="hipthrust">ヒップスラスト（臀部）</option>
-              <option value="shoulderpress">ショルダープレス（肩）</option>
-              <option value="curl">アームカール（腕）</option>
-              <option value="latpull">ラットプルダウン（背中）</option>
-              <option value="bench">ベンチプレス（胸・肩）</option>
-            </select>
-            <button class="btn" id="btn-manual-run">1セット手動実行（フォームA判定）</button>
-          </div>
-        </details>
       </div>
 
-      <!-- VIEW Tab -->
       <div id="rtab-view" class="hidden">
         <div class="panel-section-title">ライティング</div>
         <select id="select-light" style="margin-bottom:10px;">
           <option value="studio">スタジオ（強リムライト・Vindictus風）</option>
-          <option value="dramatic">ドラマティック（陰影強調）</option>
+          <option value="dramatic">ドラマティック</option>
           <option value="gym">ジム暖色</option>
         </select>
-
-        <div class="panel-section-title">表示オプション</div>
         <div class="btn-row">
           <button class="btn" id="btn-wireframe">ワイヤーフレーム</button>
           <button class="btn active" id="btn-grid">グリッド表示</button>
@@ -630,20 +286,14 @@
         </div>
       </div>
 
-      <!-- SAVE Tab -->
       <div id="rtab-save" class="hidden">
-        <div class="panel-section-title">ブラウザ分離保存（LocalStorage）</div>
-        <div style="font-size:11px;color:var(--text-sub);line-height:1.5;margin-bottom:10px;">
-          体型・筋肉・AIログはブラウザ内に自動保存されます。
-        </div>
         <button class="btn btn-primary" id="btn-save-now" style="margin-bottom:6px;">今すぐ手動セーブ</button>
         <button class="btn" id="btn-reset-all" style="color:var(--danger);border-color:rgba(255,94,91,0.4);">データ初期化</button>
-        <div id="save-toast" style="font-size:11px;color:var(--ok);margin-top:8px;min-height:16px;"></div>
+        <div id="save-toast" style="font-size:11px;color:var(--ok);margin-top:8px;"></div>
       </div>
     </div>
   </aside>
 
-  <!-- Bottom Camera Bar -->
   <nav class="bottom-bar">
     <button class="btn" id="cam-front">正面</button>
     <button class="btn" id="cam-back">背面</button>
@@ -652,36 +302,24 @@
     <button class="btn" id="cam-full">全身リセット</button>
   </nav>
 
-  <!-- Development Support Button (Ko-fi) -->
-  <a
-    id="support-btn"
-    href="test"
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label="開発を応援する（Ko-fi）"
-    class="fe-support-btn"
-  >
-    <span class="fe-support-dot" aria-hidden="true"></span>
-    <span>Support Dev</span>
+  <a id="support-btn" href="https://ko-fi.com/YOUR_HANDLE" target="_blank" rel="noopener noreferrer" class="fe-support-btn">
+    <span class="fe-support-dot" aria-hidden="true"></span><span>Support Dev</span>
   </a>
 
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // ------------------------------
-    // State & Persistence (Separated)
-    // ------------------------------
     const MUSCLE_DEFS = [
-      { id: 'shoulders', label: '肩（三角筋）', min: 0, max: 100 },
-      { id: 'chest', label: '胸（大胸筋）', min: 0, max: 100 },
-      { id: 'back', label: '背中（広背筋）', min: 0, max: 100 },
-      { id: 'biceps', label: '上腕二頭筋', min: 0, max: 100 },
-      { id: 'triceps', label: '上腕三頭筋', min: 0, max: 100 },
-      { id: 'abs', label: '腹部（体幹）', min: 0, max: 100 },
-      { id: 'glutes', label: '臀部（大臀筋）', min: 0, max: 100 },
-      { id: 'quads', label: '大腿四頭筋', min: 0, max: 100 },
-      { id: 'calves', label: 'ふくらはぎ', min: 0, max: 100 }
+      { id: 'shoulders', label: '肩（三角筋）', goal: 86 },
+      { id: 'chest', label: '胸（大胸筋）', goal: 74 },
+      { id: 'back', label: '背中（広背筋）', goal: 82 },
+      { id: 'biceps', label: '上腕二頭筋', goal: 84 },
+      { id: 'triceps', label: '上腕三頭筋', goal: 78 },
+      { id: 'abs', label: '腹部（体幹）', goal: 72 },
+      { id: 'glutes', label: '臀部（大臀筋）', goal: 92 },
+      { id: 'quads', label: '大腿四頭筋', goal: 90 },
+      { id: 'calves', label: 'ふくらはぎ', goal: 76 }
     ];
 
     const EXERCISES = {
@@ -702,77 +340,37 @@
       easygoing: { restAt: 72, rate: 0.95, label: 'マイペース' }
     };
 
-    const DEFAULT_BODY = {
-      type: 'B',
-      height: 166,
-      fat: 19.5,
-      gloss: 78,
-      skinColor: '#e5b89b',
-      wearColor: '#252b38',
-      hairColor: '#1f1b1a',
-      asym: false
+    const GOAL_BODY_PRESET = {
+      type: 'B', height: 168, fat: 16.5, gloss: 86,
+      skinColor: '#e2b293', wearColor: '#3aa6e8', hairColor: '#d8be82', asym: false
     };
 
-    function createDefaultMuscles() {
-      const m = {};
-      MUSCLE_DEFS.forEach(d => { m[d.id] = { L: 32, R: 32 }; });
-      return m;
-    }
+    const createMuscles = (val = 30) => Object.fromEntries(MUSCLE_DEFS.map(d => [d.id, { L: val, R: val }]));
 
-    const DEFAULT_GROWTH = {
-      day: 1,
-      fatigue: 18,
-      pump: 0,
-      muscles: createDefaultMuscles(),
-      baseline: createDefaultMuscles()
+    const KEYS = { body: 'form_evolve_body_v3', growth: 'form_evolve_growth_v3', ai: 'form_evolve_ai_v3' };
+    const loadJSON = (k, fb) => {
+      try { const r = localStorage.getItem(k); return r ? Object.assign(structuredClone(fb), JSON.parse(r)) : structuredClone(fb); }
+      catch { return structuredClone(fb); }
     };
 
-    const DEFAULT_AI = {
-      auto: true,
-      speed: 1,
-      personality: 'hardworker',
-      focus: 'auto',
-      logs: []
-    };
-
-    const KEYS = {
-      body: 'form_evolve_body_v2',
-      growth: 'form_evolve_growth_v2',
-      ai: 'form_evolve_ai_v2'
-    };
-
-    const loadJSON = (key, fallback) => {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? Object.assign(structuredClone(fallback), JSON.parse(raw)) : structuredClone(fallback);
-      } catch {
-        return structuredClone(fallback);
-      }
-    };
-
-    let bodyState = loadJSON(KEYS.body, DEFAULT_BODY);
-    let growthState = loadJSON(KEYS.growth, DEFAULT_GROWTH);
-    let aiState = loadJSON(KEYS.ai, DEFAULT_AI);
-    // Ensure auto mode defaults ON on startup per latest spec
+    let bodyState = loadJSON(KEYS.body, GOAL_BODY_PRESET);
+    let growthState = loadJSON(KEYS.growth, { day: 1, fatigue: 18, pump: 0, muscles: createMuscles(30), baseline: createMuscles(30) });
+    let aiState = loadJSON(KEYS.ai, { auto: true, speed: 1, personality: 'hardworker', focus: 'goal', logs: [] });
     aiState.auto = true;
 
-    function saveAll(showToast = false) {
+    function saveAll(toast = false) {
       localStorage.setItem(KEYS.body, JSON.stringify(bodyState));
       localStorage.setItem(KEYS.growth, JSON.stringify(growthState));
       localStorage.setItem(KEYS.ai, JSON.stringify(aiState));
-      if (showToast) {
-        const t = document.getElementById('save-toast');
-        t.textContent = 'セーブ完了: ' + new Date().toLocaleTimeString();
-        setTimeout(() => { t.textContent = ''; }, 2400);
+      if (toast) {
+        const el = document.getElementById('save-toast');
+        el.textContent = 'セーブ完了: ' + new Date().toLocaleTimeString();
+        setTimeout(() => el.textContent = '', 2400);
       }
     }
 
-    // ------------------------------
-    // Three.js Scene (Semi-real glossy)
-    // ------------------------------
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-
     const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 100);
     camera.position.set(0, 1.25, 3.6);
 
@@ -780,670 +378,352 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.18;
     container.appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.target.set(0, 0.95, 0);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI * 0.49;
-    controls.minDistance = 1.1;
-    controls.maxDistance = 6.5;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.9;
+    controls.autoRotateSpeed = 0.85;
 
-    // Lights
     const hemiLight = new THREE.HemisphereLight(0xdbe8ff, 0x1a1e26, 0.65);
     scene.add(hemiLight);
-
-    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.2);
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.3);
     keyLight.position.set(2.4, 3.8, 2.8);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
     scene.add(keyLight);
-
-    const rimLightL = new THREE.DirectionalLight(0x7cb8ff, 1.8);
+    const rimLightL = new THREE.DirectionalLight(0x7cb8ff, 1.9);
     rimLightL.position.set(-2.6, 2.5, -2.0);
     scene.add(rimLightL);
-
-    const rimLightR = new THREE.DirectionalLight(0xffb5a7, 1.1);
+    const rimLightR = new THREE.DirectionalLight(0xffb5a7, 1.2);
     rimLightR.position.set(2.8, 1.9, -2.2);
     scene.add(rimLightR);
 
-    function applyLightPreset(preset) {
-      if (preset === 'studio') {
-        keyLight.color.setHex(0xfff5e8); keyLight.intensity = 2.2;
-        rimLightL.color.setHex(0x7cb8ff); rimLightL.intensity = 1.8;
-        rimLightR.color.setHex(0xffb5a7); rimLightR.intensity = 1.1;
-        hemiLight.intensity = 0.65;
-      } else if (preset === 'dramatic') {
-        keyLight.color.setHex(0xeaf2ff); keyLight.intensity = 2.6;
-        rimLightL.color.setHex(0x4f9cff); rimLightL.intensity = 2.5;
-        rimLightR.color.setHex(0xff5e5b); rimLightR.intensity = 0.8;
-        hemiLight.intensity = 0.35;
-      } else {
-        keyLight.color.setHex(0xffd7a8); keyLight.intensity = 2.0;
-        rimLightL.color.setHex(0xffb36b); rimLightL.intensity = 1.1;
-        rimLightR.color.setHex(0x7ea7ff); rimLightR.intensity = 0.9;
-        hemiLight.intensity = 0.72;
-      }
-    }
-
-    // Turntable & Grid
     const stageGroup = new THREE.Group();
-    const baseDisc = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.15, 1.25, 0.08, 64),
-      new THREE.MeshStandardMaterial({ color: 0x1b1f29, roughness: 0.3, metalness: 0.65 })
-    );
+    const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.08, 64), new THREE.MeshStandardMaterial({ color: 0x1b1f29, roughness: 0.3, metalness: 0.65 }));
     baseDisc.position.y = -0.04;
-    baseDisc.receiveShadow = true;
     stageGroup.add(baseDisc);
-
-    const glowRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.14, 0.012, 16, 80),
-      new THREE.MeshBasicMaterial({ color: 0x4f9cff })
-    );
+    const glowRing = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.012, 16, 80), new THREE.MeshBasicMaterial({ color: 0x3aa6e8 }));
     glowRing.rotation.x = Math.PI / 2;
     glowRing.position.y = 0.004;
     stageGroup.add(glowRing);
-
     const gridHelper = new THREE.GridHelper(10, 24, 0x3b4863, 0x1e2430);
     gridHelper.position.y = -0.08;
     stageGroup.add(gridHelper);
     scene.add(stageGroup);
 
-    // Materials (Vindictus-style strong specular / sweat highlight)
-    const skinMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(bodyState.skinColor),
-      roughness: 0.28,
-      metalness: 0.05,
-      clearcoat: 0.78,
-      clearcoatRoughness: 0.2,
-      sheen: 0.35,
-      sheenColor: new THREE.Color(0xffd1c1)
-    });
+    const skinMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.skinColor), roughness: 0.27, metalness: 0.05, clearcoat: 0.82, clearcoatRoughness: 0.18, sheen: 0.38, sheenColor: new THREE.Color(0xffd1c1) });
+    const wearMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.wearColor), roughness: 0.35, metalness: 0.12, clearcoat: 0.35 });
+    const hairMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.hairColor), roughness: 0.3, metalness: 0.18, clearcoat: 0.6 });
 
-    const wearMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(bodyState.wearColor),
-      roughness: 0.38,
-      metalness: 0.15,
-      clearcoat: 0.3
-    });
-
-    const hairMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(bodyState.hairColor),
-      roughness: 0.3,
-      metalness: 0.2,
-      clearcoat: 0.6
-    });
-
-    // Procedural Semi-Realistic Athletic Female Figure
     const charRoot = new THREE.Group();
     scene.add(charRoot);
-
     const bodyParts = {};
-    function makeMesh(geo, mat, pos, rot = [0, 0, 0], parent = charRoot) {
+    const makeMesh = (geo, mat, pos, rot = [0, 0, 0], parent = charRoot) => {
       const m = new THREE.Mesh(geo, mat);
-      m.position.set(...pos);
-      m.rotation.set(...rot);
-      m.castShadow = true;
-      m.receiveShadow = true;
-      parent.add(m);
-      return m;
-    }
+      m.position.set(...pos); m.rotation.set(...rot); m.castShadow = true; m.receiveShadow = true;
+      parent.add(m); return m;
+    };
 
-    // Core Rig
-    const pelvisPivot = new THREE.Group();
-    pelvisPivot.position.y = 0.94;
-    charRoot.add(pelvisPivot);
-
-    const pelvis = makeMesh(new THREE.SphereGeometry(0.145, 24, 18), wearMat, [0, 0, 0], [0, 0, 0], pelvisPivot);
-    pelvis.scale.set(1.12, 0.85, 0.95);
-
-    bodyParts.gluteL = makeMesh(new THREE.SphereGeometry(0.105, 24, 18), wearMat, [-0.078, -0.02, -0.068], [0, 0, 0], pelvisPivot);
-    bodyParts.gluteR = makeMesh(new THREE.SphereGeometry(0.105, 24, 18), wearMat, [0.078, -0.02, -0.068], [0, 0, 0], pelvisPivot);
-
-    const waist = makeMesh(new THREE.CylinderGeometry(0.108, 0.128, 0.22, 24), skinMat, [0, 0.16, 0], [0, 0, 0], pelvisPivot);
+    const pelvisPivot = new THREE.Group(); pelvisPivot.position.y = 0.94; charRoot.add(pelvisPivot);
+    const pelvis = makeMesh(new THREE.SphereGeometry(0.148, 24, 18), wearMat, [0, 0, 0], [0, 0, 0], pelvisPivot);
+    pelvis.scale.set(1.14, 0.85, 0.96);
+    bodyParts.gluteL = makeMesh(new THREE.SphereGeometry(0.112, 24, 18), wearMat, [-0.082, -0.02, -0.074], [0, 0, 0], pelvisPivot);
+    bodyParts.gluteR = makeMesh(new THREE.SphereGeometry(0.112, 24, 18), wearMat, [0.082, -0.02, -0.074], [0, 0, 0], pelvisPivot);
+    makeMesh(new THREE.CylinderGeometry(0.105, 0.128, 0.22, 24), skinMat, [0, 0.16, 0], [0, 0, 0], pelvisPivot);
     bodyParts.abs = makeMesh(new THREE.SphereGeometry(0.105, 20, 16), skinMat, [0, 0.16, 0.032], [0, 0, 0], pelvisPivot);
     bodyParts.abs.scale.set(0.95, 1.05, 0.65);
 
-    const torsoPivot = new THREE.Group();
-    torsoPivot.position.y = 0.26;
-    pelvisPivot.add(torsoPivot);
+    const torsoPivot = new THREE.Group(); torsoPivot.position.y = 0.26; pelvisPivot.add(torsoPivot);
+    makeMesh(new THREE.CylinderGeometry(0.145, 0.105, 0.26, 24), wearMat, [0, 0.12, 0], [0, 0, 0], torsoPivot);
+    bodyParts.bustL = makeMesh(new THREE.SphereGeometry(0.092, 22, 18), wearMat, [-0.075, 0.14, 0.08], [0, 0, 0], torsoPivot);
+    bodyParts.bustR = makeMesh(new THREE.SphereGeometry(0.092, 22, 18), wearMat, [0.075, 0.14, 0.08], [0, 0, 0], torsoPivot);
+    bodyParts.latL = makeMesh(new THREE.SphereGeometry(0.098, 18, 16), skinMat, [-0.115, 0.13, -0.04], [0, 0, 0.25], torsoPivot);
+    bodyParts.latR = makeMesh(new THREE.SphereGeometry(0.098, 18, 16), skinMat, [0.115, 0.13, -0.04], [0, 0, -0.25], torsoPivot);
 
-    bodyParts.chestCore = makeMesh(new THREE.CylinderGeometry(0.142, 0.108, 0.26, 24), wearMat, [0, 0.12, 0], [0, 0, 0], torsoPivot);
-    bodyParts.bustL = makeMesh(new THREE.SphereGeometry(0.088, 22, 18), wearMat, [-0.072, 0.14, 0.078], [0, 0, 0], torsoPivot);
-    bodyParts.bustR = makeMesh(new THREE.SphereGeometry(0.088, 22, 18), wearMat, [0.072, 0.14, 0.078], [0, 0, 0], torsoPivot);
-
-    bodyParts.latL = makeMesh(new THREE.SphereGeometry(0.095, 18, 16), skinMat, [-0.11, 0.13, -0.04], [0, 0, 0.25], torsoPivot);
-    bodyParts.latR = makeMesh(new THREE.SphereGeometry(0.095, 18, 16), skinMat, [0.11, 0.13, -0.04], [0, 0, -0.25], torsoPivot);
-
-    // Neck & Head
-    const neck = makeMesh(new THREE.CylinderGeometry(0.044, 0.052, 0.12, 18), skinMat, [0, 0.29, 0], [0, 0, 0], torsoPivot);
-    const head = makeMesh(new THREE.SphereGeometry(0.108, 28, 24), skinMat, [0, 0.42, 0.01], [0, 0, 0], torsoPivot);
+    makeMesh(new THREE.CylinderGeometry(0.044, 0.052, 0.12, 18), skinMat, [0, 0.29, 0], [0, 0, 0], torsoPivot);
+    const head = makeMesh(new THREE.SphereGeometry(0.106, 28, 24), skinMat, [0, 0.42, 0.01], [0, 0, 0], torsoPivot);
     head.scale.set(0.88, 1.06, 0.96);
+    makeMesh(new THREE.SphereGeometry(0.112, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, [0, 0.435, -0.005], [-0.25, 0, 0], torsoPivot);
+    makeMesh(new THREE.CapsuleGeometry(0.045, 0.12, 10, 16), hairMat, [0, 0.38, -0.10], [0.25, 0, 0], torsoPivot);
 
-    const hairCap = makeMesh(new THREE.SphereGeometry(0.113, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, [0, 0.435, -0.005], [-0.25, 0, 0], torsoPivot);
-    const ponytail = makeMesh(new THREE.CapsuleGeometry(0.042, 0.22, 10, 16), hairMat, [0, 0.34, -0.11], [0.45, 0, 0], torsoPivot);
-
-    // Arms
     function buildArm(side) {
       const s = side === 'L' ? -1 : 1;
-      const shoulderPivot = new THREE.Group();
-      shoulderPivot.position.set(s * 0.185, 0.21, 0);
-      torsoPivot.add(shoulderPivot);
-
-      const delt = makeMesh(new THREE.SphereGeometry(0.068, 20, 16), skinMat, [s * 0.01, 0, 0], [0, 0, 0], shoulderPivot);
-      const upperArm = makeMesh(new THREE.CapsuleGeometry(0.044, 0.21, 10, 16), skinMat, [s * 0.02, -0.14, 0], [0, 0, s * 0.1], shoulderPivot);
-      const bicep = makeMesh(new THREE.SphereGeometry(0.042, 16, 14), skinMat, [s * 0.025, -0.13, 0.024], [0, 0, 0], shoulderPivot);
-      const tricep = makeMesh(new THREE.SphereGeometry(0.04, 16, 14), skinMat, [s * 0.02, -0.13, -0.025], [0, 0, 0], shoulderPivot);
-
-      const elbowPivot = new THREE.Group();
-      elbowPivot.position.set(s * 0.032, -0.27, 0);
-      shoulderPivot.add(elbowPivot);
-
-      const forearm = makeMesh(new THREE.CapsuleGeometry(0.034, 0.2, 10, 16), skinMat, [0, -0.12, 0], [0, 0, 0], elbowPivot);
+      const shoulderPivot = new THREE.Group(); shoulderPivot.position.set(s * 0.19, 0.21, 0); torsoPivot.add(shoulderPivot);
+      const delt = makeMesh(new THREE.SphereGeometry(0.072, 20, 16), skinMat, [s * 0.01, 0, 0], [0, 0, 0], shoulderPivot);
+      makeMesh(new THREE.CapsuleGeometry(0.045, 0.21, 10, 16), skinMat, [s * 0.02, -0.14, 0], [0, 0, s * 0.1], shoulderPivot);
+      const bicep = makeMesh(new THREE.SphereGeometry(0.046, 16, 14), skinMat, [s * 0.025, -0.13, 0.026], [0, 0, 0], shoulderPivot);
+      const tricep = makeMesh(new THREE.SphereGeometry(0.042, 16, 14), skinMat, [s * 0.02, -0.13, -0.026], [0, 0, 0], shoulderPivot);
+      const elbowPivot = new THREE.Group(); elbowPivot.position.set(s * 0.032, -0.27, 0); shoulderPivot.add(elbowPivot);
+      makeMesh(new THREE.CapsuleGeometry(0.035, 0.2, 10, 16), skinMat, [0, -0.12, 0], [0, 0, 0], elbowPivot);
       const hand = makeMesh(new THREE.SphereGeometry(0.032, 14, 12), skinMat, [0, -0.25, 0], [0, 0, 0], elbowPivot);
       hand.scale.set(0.8, 1.2, 0.65);
-
       return { shoulderPivot, elbowPivot, delt, bicep, tricep };
     }
-    bodyParts.armL = buildArm('L');
-    bodyParts.armR = buildArm('R');
+    bodyParts.armL = buildArm('L'); bodyParts.armR = buildArm('R');
 
-    // Legs
     function buildLeg(side) {
       const s = side === 'L' ? -1 : 1;
-      const hipPivot = new THREE.Group();
-      hipPivot.position.set(s * 0.095, -0.05, 0);
-      pelvisPivot.add(hipPivot);
-
-      const thigh = makeMesh(new THREE.CapsuleGeometry(0.072, 0.34, 12, 18), skinMat, [0, -0.22, 0], [0, 0, 0], hipPivot);
-      const quad = makeMesh(new THREE.SphereGeometry(0.068, 18, 16), skinMat, [0, -0.21, 0.03], [0, 0, 0], hipPivot);
-      quad.scale.set(0.95, 1.4, 0.78);
-
-      const kneePivot = new THREE.Group();
-      kneePivot.position.set(0, -0.44, 0);
-      hipPivot.add(kneePivot);
-
-      const calfCore = makeMesh(new THREE.CapsuleGeometry(0.048, 0.32, 12, 16), skinMat, [0, -0.21, 0], [0, 0, 0], kneePivot);
-      const calf = makeMesh(new THREE.SphereGeometry(0.049, 18, 14), skinMat, [0, -0.17, -0.022], [0, 0, 0], kneePivot);
-      calf.scale.set(0.92, 1.35, 0.85);
-
-      const foot = makeMesh(new THREE.BoxGeometry(0.075, 0.05, 0.17), wearMat, [0, -0.42, 0.045], [0, 0, 0], kneePivot);
-
-      return { hipPivot, kneePivot, quad, calf, thigh };
+      const hipPivot = new THREE.Group(); hipPivot.position.set(s * 0.1, -0.05, 0); pelvisPivot.add(hipPivot);
+      makeMesh(new THREE.CapsuleGeometry(0.075, 0.34, 12, 18), skinMat, [0, -0.22, 0], [0, 0, 0], hipPivot);
+      const quad = makeMesh(new THREE.SphereGeometry(0.074, 18, 16), skinMat, [0, -0.21, 0.034], [0, 0, 0], hipPivot);
+      quad.scale.set(0.98, 1.42, 0.82);
+      const kneePivot = new THREE.Group(); kneePivot.position.set(0, -0.44, 0); hipPivot.add(kneePivot);
+      makeMesh(new THREE.CapsuleGeometry(0.049, 0.32, 12, 16), skinMat, [0, -0.21, 0], [0, 0, 0], kneePivot);
+      const calf = makeMesh(new THREE.SphereGeometry(0.052, 18, 14), skinMat, [0, -0.17, -0.024], [0, 0, 0], kneePivot);
+      calf.scale.set(0.94, 1.36, 0.86);
+      makeMesh(new THREE.BoxGeometry(0.075, 0.05, 0.17), wearMat, [0, -0.42, 0.045], [0, 0, 0], kneePivot);
+      return { hipPivot, kneePivot, quad, calf };
     }
-    bodyParts.legL = buildLeg('L');
-    bodyParts.legR = buildLeg('R');
+    bodyParts.legL = buildLeg('L'); bodyParts.legR = buildLeg('R');
 
-    // ------------------------------
-    // Sync 3D Morphology from State
-    // ------------------------------
+    function computeGoalRate() {
+      let ratioSum = 0;
+      MUSCLE_DEFS.forEach(d => {
+        const cur = (growthState.muscles[d.id].L + growthState.muscles[d.id].R) / 2;
+        ratioSum += Math.min(1, cur / d.goal);
+      });
+      return Math.round((ratioSum / MUSCLE_DEFS.length) * 100);
+    }
+
     function applyCharacterMorph() {
       skinMat.color.set(bodyState.skinColor);
       wearMat.color.set(bodyState.wearColor);
       hairMat.color.set(bodyState.hairColor);
-
-      const glossFactor = bodyState.gloss / 100;
-      skinMat.clearcoat = 0.25 + glossFactor * 0.72;
-      skinMat.roughness = 0.52 - glossFactor * 0.28;
-      skinMat.clearcoatRoughness = 0.42 - glossFactor * 0.26;
-
-      const hScale = bodyState.height / 166;
-      charRoot.scale.set(hScale * 0.99, hScale, hScale * 0.99);
-
-      const typeBoost = bodyState.type === 'B' ? 1.06 : 0.94;
-      const fatScale = 1 + (bodyState.fat - 19.5) * 0.012;
+      const g = bodyState.gloss / 100;
+      skinMat.clearcoat = 0.25 + g * 0.72;
+      skinMat.roughness = 0.52 - g * 0.28;
+      const hScale = bodyState.height / 168;
+      charRoot.scale.set(hScale, hScale, hScale);
+      const typeBoost = bodyState.type === 'B' ? 1.08 : 0.94;
+      const fatScale = 1 + (bodyState.fat - 16.5) * 0.01;
       const pumpMult = 1 + (growthState.pump / 100) * 0.65;
+      const m = (id, s) => growthState.muscles[id][s] / 100;
 
-      const getM = (id, side) => (growthState.muscles[id][side] / 100);
+      bodyParts.armL.delt.scale.setScalar((0.85 + m('shoulders', 'L') * 0.62) * typeBoost * pumpMult);
+      bodyParts.armR.delt.scale.setScalar((0.85 + m('shoulders', 'R') * 0.62) * typeBoost * pumpMult);
+      bodyParts.armL.bicep.scale.setScalar((0.8 + m('biceps', 'L') * 0.78) * pumpMult);
+      bodyParts.armR.bicep.scale.setScalar((0.8 + m('biceps', 'R') * 0.78) * pumpMult);
+      bodyParts.armL.tricep.scale.setScalar((0.8 + m('triceps', 'L') * 0.68) * pumpMult);
+      bodyParts.armR.tricep.scale.setScalar((0.8 + m('triceps', 'R') * 0.68) * pumpMult);
+      bodyParts.bustL.scale.setScalar((0.9 + m('chest', 'L') * 0.36) * fatScale * pumpMult);
+      bodyParts.bustR.scale.setScalar((0.9 + m('chest', 'R') * 0.36) * fatScale * pumpMult);
+      bodyParts.latL.scale.set((0.8 + m('back', 'L') * 0.65) * typeBoost, 1, 0.9);
+      bodyParts.latR.scale.set((0.8 + m('back', 'R') * 0.65) * typeBoost, 1, 0.9);
+      bodyParts.abs.scale.set(0.9 * fatScale, 1.05, (0.56 + ((m('abs', 'L') + m('abs', 'R')) / 2) * 0.25) * fatScale);
+      bodyParts.gluteL.scale.setScalar((0.85 + m('glutes', 'L') * 0.62) * fatScale * typeBoost * pumpMult);
+      bodyParts.gluteR.scale.setScalar((0.85 + m('glutes', 'R') * 0.62) * fatScale * typeBoost * pumpMult);
+      bodyParts.legL.quad.scale.set((0.85 + m('quads', 'L') * 0.58) * fatScale * typeBoost * pumpMult, 1.4, 0.85);
+      bodyParts.legR.quad.scale.set((0.85 + m('quads', 'R') * 0.58) * fatScale * typeBoost * pumpMult, 1.4, 0.85);
+      bodyParts.legL.calf.scale.set((0.84 + m('calves', 'L') * 0.48) * pumpMult, 1.35, 0.88);
+      bodyParts.legR.calf.scale.set((0.84 + m('calves', 'R') * 0.48) * pumpMult, 1.35, 0.88);
 
-      // Shoulders / Arms
-      const shL = (0.85 + getM('shoulders', 'L') * 0.48) * typeBoost * pumpMult;
-      const shR = (0.85 + getM('shoulders', 'R') * 0.48) * typeBoost * pumpMult;
-      bodyParts.armL.delt.scale.setScalar(shL);
-      bodyParts.armR.delt.scale.setScalar(shR);
-
-      bodyParts.armL.bicep.scale.setScalar((0.8 + getM('biceps', 'L') * 0.65) * pumpMult);
-      bodyParts.armR.bicep.scale.setScalar((0.8 + getM('biceps', 'R') * 0.65) * pumpMult);
-      bodyParts.armL.tricep.scale.setScalar((0.8 + getM('triceps', 'L') * 0.6) * pumpMult);
-      bodyParts.armR.tricep.scale.setScalar((0.8 + getM('triceps', 'R') * 0.6) * pumpMult);
-
-      // Chest / Back / Abs
-      const chL = (0.9 + getM('chest', 'L') * 0.32) * fatScale * pumpMult;
-      const chR = (0.9 + getM('chest', 'R') * 0.32) * fatScale * pumpMult;
-      bodyParts.bustL.scale.setScalar(chL);
-      bodyParts.bustR.scale.setScalar(chR);
-
-      const latL = (0.8 + getM('back', 'L') * 0.55) * typeBoost;
-      const latR = (0.8 + getM('back', 'R') * 0.55) * typeBoost;
-      bodyParts.latL.scale.set(latL, 1.0, latL * 0.8);
-      bodyParts.latR.scale.set(latR, 1.0, latR * 0.8);
-
-      const absAvg = (getM('abs', 'L') + getM('abs', 'R')) / 2;
-      bodyParts.abs.scale.set(0.9 * fatScale, 1.05, (0.58 + absAvg * 0.25) * fatScale);
-
-      // Glutes / Legs
-      const glL = (0.85 + getM('glutes', 'L') * 0.48) * fatScale * typeBoost * pumpMult;
-      const glR = (0.85 + getM('glutes', 'R') * 0.48) * fatScale * typeBoost * pumpMult;
-      bodyParts.gluteL.scale.setScalar(glL);
-      bodyParts.gluteR.scale.setScalar(glR);
-
-      const qL = (0.85 + getM('quads', 'L') * 0.45) * fatScale * typeBoost * pumpMult;
-      const qR = (0.85 + getM('quads', 'R') * 0.45) * fatScale * typeBoost * pumpMult;
-      bodyParts.legL.quad.scale.set(qL * 0.96, 1.38, qL * 0.8);
-      bodyParts.legR.quad.scale.set(qR * 0.96, 1.38, qR * 0.8);
-
-      const cL = (0.84 + getM('calves', 'L') * 0.42) * pumpMult;
-      const cR = (0.84 + getM('calves', 'R') * 0.42) * pumpMult;
-      bodyParts.legL.calf.scale.set(cL * 0.92, 1.32, cL * 0.85);
-      bodyParts.legR.calf.scale.set(cR * 0.92, 1.32, cR * 0.85);
-
-      updateHeaderStats();
-    }
-
-    function updateHeaderStats() {
       let sum = 0;
-      MUSCLE_DEFS.forEach(d => {
-        sum += (growthState.muscles[d.id].L + growthState.muscles[d.id].R) / 2;
-      });
-      const avg = sum / MUSCLE_DEFS.length;
-      const estKg = (21.5 + avg * 0.14).toFixed(1);
+      MUSCLE_DEFS.forEach(d => sum += (growthState.muscles[d.id].L + growthState.muscles[d.id].R) / 2);
       document.getElementById('top-day').textContent = growthState.day;
-      document.getElementById('top-muscle').textContent = `${estKg} kg`;
-      document.getElementById('top-fat').textContent = `${bodyState.fat.toFixed(1)}%`;
+      document.getElementById('top-muscle').textContent = `${(21.5 + (sum / MUSCLE_DEFS.length) * 0.16).toFixed(1)} kg`;
+      document.getElementById('top-goal').textContent = `${computeGoalRate()}%`;
       document.getElementById('stat-fatigue').textContent = `${Math.round(growthState.fatigue)}%`;
       document.getElementById('bar-fatigue').style.width = `${Math.min(100, growthState.fatigue)}%`;
       document.getElementById('stat-pump').textContent = `+${growthState.pump.toFixed(1)}%`;
       document.getElementById('bar-pump').style.width = `${Math.min(100, growthState.pump * 6.5)}%`;
     }
 
-    // ------------------------------
-    // AI Auto-Training Engine
-    // ------------------------------
-    let currentExKey = 'squat';
-    let sessionTimer = 0;
-    const SESSION_DURATION = 4.2; // seconds at 1x speed
+    let currentExKey = 'squat', sessionTimer = 0;
+    const SESSION_DURATION = 4.0;
 
     function addLog(title, body, isRest = false) {
       aiState.logs.unshift({ day: growthState.day, title, body, isRest });
       if (aiState.logs.length > 25) aiState.logs.pop();
-      renderLogs();
+      document.getElementById('ai-log-list').innerHTML = aiState.logs.map(l =>
+        `<div class="ai-log-item ${l.isRest ? 'rest' : ''}"><div class="head">Day ${l.day}｜${l.title}</div><div class="body">${l.body}</div></div>`
+      ).join('');
     }
 
-    function renderLogs() {
-      const box = document.getElementById('ai-log-list');
-      box.innerHTML = aiState.logs.map(l => `
-        <div class="ai-log-item ${l.isRest ? 'rest' : ''}">
-          <div class="head"><span>Day ${l.day}｜${l.title}</span></div>
-          <div class="body">${l.body}</div>
-        </div>
-      `).join('');
-    }
-
-    function pickNextAction() {
-      const p = PERSONALITY_MOD[aiState.personality];
-      if (growthState.fatigue >= p.restAt) {
-        return { rest: true, reason: `疲労${Math.round(growthState.fatigue)}%が安全上限に到達したため回復優先` };
+    function pickExerciseByGoal() {
+      if (aiState.focus !== 'goal') {
+        const map = { shoulders: 'shoulderpress', back: 'latpull', arms: 'curl', abs: 'squat', glutes: 'hipthrust', legs: 'squat' };
+        return map[aiState.focus] || 'squat';
       }
-
-      const focusMap = {
-        auto: Object.keys(EXERCISES),
-        shoulders: ['shoulderpress', 'bench'],
-        back: ['latpull'],
-        arms: ['curl', 'shoulderpress', 'latpull'],
-        abs: ['squat'],
-        glutes: ['hipthrust', 'squat'],
-        legs: ['squat', 'hipthrust']
-      };
-
-      const pool = focusMap[aiState.focus] || Object.keys(EXERCISES);
-      const exKey = pool[Math.floor(Math.random() * pool.length)];
-      return { rest: false, exKey, reason: `性格:${p.label} / 重点:${aiState.focus}` };
+      let bestKey = 'squat', bestGap = -1;
+      Object.entries(EXERCISES).forEach(([k, ex]) => {
+        const gap = ex.focus.reduce((acc, id) => {
+          const def = MUSCLE_DEFS.find(d => d.id === id);
+          const cur = (growthState.muscles[id].L + growthState.muscles[id].R) / 2;
+          return acc + Math.max(0, def.goal - cur);
+        }, 0);
+        if (gap > bestGap) { bestGap = gap; bestKey = k; }
+      });
+      return bestKey;
     }
 
-    function executeDayStep(manualExKey = null) {
+    function executeDayStep() {
       const p = PERSONALITY_MOD[aiState.personality];
       growthState.day += 1;
-
-      if (!manualExKey) {
-        const decision = pickNextAction();
-        if (decision.rest) {
-          currentExKey = 'rest';
-          growthState.fatigue = Math.max(8, growthState.fatigue - 34);
-          growthState.pump = Math.max(0, growthState.pump - 6);
-          addLog('休養・回復日', decision.reason, true);
-          document.getElementById('pill-title').textContent = '休養・回復モード';
-          document.getElementById('pill-sub').textContent = decision.reason;
-          applyCharacterMorph();
-          renderMuscleSliders();
-          renderCompare();
-          saveAll();
-          return;
-        }
-        currentExKey = decision.exKey;
+      if (growthState.fatigue >= p.restAt) {
+        currentExKey = 'rest';
+        growthState.fatigue = Math.max(8, growthState.fatigue - 34);
+        growthState.pump = Math.max(0, growthState.pump - 6);
+        addLog('休養・回復日', `疲労${Math.round(growthState.fatigue)}%維持のため回復優先`, true);
       } else {
-        currentExKey = manualExKey;
+        currentExKey = pickExerciseByGoal();
+        const ex = EXERCISES[currentExKey];
+        const rec = Math.max(0.28, 1.2 - growthState.fatigue / 100);
+        ex.focus.forEach(id => {
+          const def = MUSCLE_DEFS.find(d => d.id === id);
+          const cur = (growthState.muscles[id].L + growthState.muscles[id].R) / 2;
+          const delta = Math.max(0.4, (def.goal - cur) * 0.06 * rec * p.rate);
+          growthState.muscles[id].L = Math.min(100, growthState.muscles[id].L + delta);
+          growthState.muscles[id].R = Math.min(100, growthState.muscles[id].R + delta);
+        });
+        growthState.fatigue = Math.min(100, growthState.fatigue + ex.fatigue);
+        growthState.pump = Math.min(15, growthState.pump + 4.2);
+        addLog(ex.name, `目標差分優先｜達成率 ${computeGoalRate()}%`, false);
       }
-
-      const ex = EXERCISES[currentExKey];
-      const recoveryFactor = Math.max(0.25, 1.2 - (growthState.fatigue / 100));
-      const baseRate = 0.015 * 95 * p.rate; // prototype tempo
-
-      ex.focus.forEach(mid => {
-        const cur = (growthState.muscles[mid].L + growthState.muscles[mid].R) / 2;
-        const potential = Math.max(0.08, 1 - Math.pow(cur / 100, 1.8));
-        const delta = baseRate * recoveryFactor * potential;
-        growthState.muscles[mid].L = Math.min(100, growthState.muscles[mid].L + delta);
-        growthState.muscles[mid].R = Math.min(100, growthState.muscles[mid].R + delta);
-      });
-
-      growthState.fatigue = Math.min(100, growthState.fatigue + ex.fatigue);
-      growthState.pump = Math.min(15, growthState.pump + 4.2);
-
-      addLog(ex.name, `対象: ${ex.focus.join(', ')}｜疲労 +${ex.fatigue}%｜パンプ上昇`, false);
-      document.getElementById('pill-title').textContent = `実行中: ${ex.name}`;
-      document.getElementById('pill-sub').textContent = `Day ${growthState.day}｜AI自動育成（${aiState.speed}x）`;
-
-      applyCharacterMorph();
-      renderMuscleSliders();
-      renderCompare();
-      saveAll();
+      document.getElementById('pill-title').textContent = currentExKey === 'rest' ? '休養・回復モード' : `実行中: ${EXERCISES[currentExKey].name}`;
+      document.getElementById('pill-sub').textContent = `Day ${growthState.day}｜目標達成率 ${computeGoalRate()}%（${aiState.speed}x）`;
+      applyCharacterMorph(); renderMuscleSliders(); renderCompare(); saveAll();
     }
 
-    // ------------------------------
-    // UI Rendering & Bindings
-    // ------------------------------
     function renderMuscleSliders() {
       const root = document.getElementById('muscle-sliders');
-      root.innerHTML = '';
-      MUSCLE_DEFS.forEach(d => {
+      root.innerHTML = MUSCLE_DEFS.map(d => {
         const val = growthState.muscles[d.id];
         if (!bodyState.asym) {
           const avg = Math.round((val.L + val.R) / 2);
-          root.insertAdjacentHTML('beforeend', `
-            <div class="control-row">
-              <div class="control-label"><span>${d.label}</span><span class="val">${avg}</span></div>
-              <input type="range" min="0" max="100" value="${avg}" data-mid="${d.id}" data-side="both" />
-            </div>
-          `);
-        } else {
-          root.insertAdjacentHTML('beforeend', `
-            <div class="control-row">
-              <div class="control-label"><span>${d.label} (L / R)</span><span class="val">${Math.round(val.L)} / ${Math.round(val.R)}</span></div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-                <input type="range" min="0" max="100" value="${Math.round(val.L)}" data-mid="${d.id}" data-side="L" />
-                <input type="range" min="0" max="100" value="${Math.round(val.R)}" data-mid="${d.id}" data-side="R" />
-              </div>
-            </div>
-          `);
+          return `<div class="control-row"><div class="control-label"><span>${d.label} (目標${d.goal})</span><span class="val">${avg}</span></div><input type="range" min="0" max="100" value="${avg}" data-mid="${d.id}" data-side="both" /></div>`;
         }
-      });
-
+        return `<div class="control-row"><div class="control-label"><span>${d.label}</span><span class="val">${Math.round(val.L)}/${Math.round(val.R)}</span></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;"><input type="range" min="0" max="100" value="${Math.round(val.L)}" data-mid="${d.id}" data-side="L" /><input type="range" min="0" max="100" value="${Math.round(val.R)}" data-mid="${d.id}" data-side="R" /></div></div>`;
+      }).join('');
       root.querySelectorAll('input[type="range"]').forEach(el => {
-        el.addEventListener('input', (e) => {
-          const mid = e.target.dataset.mid;
-          const side = e.target.dataset.side;
-          const v = Number(e.target.value);
-          if (side === 'both') {
-            growthState.muscles[mid].L = v;
-            growthState.muscles[mid].R = v;
-          } else {
-            growthState.muscles[mid][side] = v;
-          }
-          e.target.closest('.control-row').querySelector('.val').textContent =
-            side === 'both' ? v : `${Math.round(growthState.muscles[mid].L)} / ${Math.round(growthState.muscles[mid].R)}`;
-          applyCharacterMorph();
+        el.addEventListener('input', e => {
+          const mid = e.target.dataset.mid, side = e.target.dataset.side, v = Number(e.target.value);
+          if (side === 'both') { growthState.muscles[mid].L = v; growthState.muscles[mid].R = v; }
+          else growthState.muscles[mid][side] = v;
+          applyCharacterMorph(); renderCompare();
         });
       });
     }
 
     function renderCompare() {
-      const box = document.getElementById('compare-list');
-      box.innerHTML = MUSCLE_DEFS.map(d => {
+      document.getElementById('compare-list').innerHTML = MUSCLE_DEFS.map(d => {
         const cur = (growthState.muscles[d.id].L + growthState.muscles[d.id].R) / 2;
         const base = (growthState.baseline[d.id].L + growthState.baseline[d.id].R) / 2;
         const diff = (cur - base).toFixed(1);
-        return `
-          <div class="compare-row">
-            <span>${d.label}</span>
-            <span class="${Number(diff) > 0 ? 'delta-pos' : ''}">${Number(diff) >= 0 ? '+' : ''}${diff}</span>
-          </div>
-        `;
+        return `<div class="compare-row"><span>${d.label}</span><span>${Math.round(cur)} / ${d.goal} <strong class="${Number(diff)>0?'delta-pos':''}">(${Number(diff)>=0?'+':''}${diff})</strong></span></div>`;
       }).join('');
     }
 
-    function makeSwatches(containerId, colors, onPick) {
-      const el = document.getElementById(containerId);
-      el.innerHTML = colors.map(c => `<div class="swatch" style="background:${c};" data-c="${c}"></div>`).join('');
-      el.querySelectorAll('.swatch').forEach(sw => {
-        sw.addEventListener('click', () => { onPick(sw.dataset.c); applyCharacterMorph(); saveAll(); });
-      });
+    function makeSwatches(id, colors, fn) {
+      const el = document.getElementById(id);
+      el.innerHTML = colors.map(c => `<div class="swatch" style="background:${c}" data-c="${c}"></div>`).join('');
+      el.querySelectorAll('.swatch').forEach(s => s.addEventListener('click', () => { fn(s.dataset.c); applyCharacterMorph(); saveAll(); }));
     }
+    makeSwatches('skin-swatches', ['#f2d2be', '#e2b293', '#d19978', '#b07654', '#825138'], c => bodyState.skinColor = c);
+    makeSwatches('wear-swatches', ['#3aa6e8', '#252b38', '#4f9cff', '#ff5e5b', '#e9ecef'], c => bodyState.wearColor = c);
+    makeSwatches('hair-swatches', ['#d8be82', '#1f1b1a', '#4a3222', '#8c5d3b', '#5a6b82'], c => bodyState.hairColor = c);
 
-    makeSwatches('skin-swatches', ['#f2d2be', '#e5b89b', '#d19978', '#b07654', '#825138'], c => bodyState.skinColor = c);
-    makeSwatches('wear-swatches', ['#252b38', '#4f9cff', '#ff5e5b', '#2ec4b6', '#e9ecef'], c => bodyState.wearColor = c);
-    makeSwatches('hair-swatches', ['#1f1b1a', '#4a3222', '#8c5d3b', '#d4b27f', '#5a6b82'], c => bodyState.hairColor = c);
+    document.querySelectorAll('[data-ltab]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-ltab]').forEach(x => x.classList.remove('active')); b.classList.add('active');
+      ['muscle', 'body', 'compare'].forEach(id => document.getElementById('ltab-' + id).classList.toggle('hidden', id !== b.dataset.ltab));
+    }));
+    document.querySelectorAll('[data-rtab]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-rtab]').forEach(x => x.classList.remove('active')); b.classList.add('active');
+      ['ai', 'view', 'save'].forEach(id => document.getElementById('rtab-' + id).classList.toggle('hidden', id !== b.dataset.rtab));
+    }));
 
-    // Tabs
-    document.querySelectorAll('[data-ltab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-ltab]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        ['muscle', 'body', 'compare'].forEach(id => {
-          document.getElementById('ltab-' + id).classList.toggle('hidden', id !== btn.dataset.ltab);
-        });
-      });
+    document.getElementById('btn-apply-goal-look').addEventListener('click', () => {
+      bodyState = structuredClone(GOAL_BODY_PRESET);
+      applyCharacterMorph(); saveAll(true);
     });
-
-    document.querySelectorAll('[data-rtab]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-rtab]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        ['ai', 'view', 'save'].forEach(id => {
-          document.getElementById('rtab-' + id).classList.toggle('hidden', id !== btn.dataset.rtab);
-        });
-      });
+    document.getElementById('btn-snap-goal').addEventListener('click', () => {
+      bodyState = structuredClone(GOAL_BODY_PRESET);
+      MUSCLE_DEFS.forEach(d => { growthState.muscles[d.id] = { L: d.goal, R: d.goal }; });
+      applyCharacterMorph(); renderMuscleSliders(); renderCompare(); saveAll(true);
     });
-
-    // Controls bindings
-    document.getElementById('toggle-asym').checked = bodyState.asym;
-    document.getElementById('toggle-asym').addEventListener('change', e => {
-      bodyState.asym = e.target.checked;
-      renderMuscleSliders();
-      saveAll();
-    });
-
-    document.getElementById('btn-type-a').addEventListener('click', () => {
-      bodyState.type = 'A';
-      document.getElementById('btn-type-a').classList.add('active');
-      document.getElementById('btn-type-b').classList.remove('active');
-      applyCharacterMorph(); saveAll();
-    });
-    document.getElementById('btn-type-b').addEventListener('click', () => {
-      bodyState.type = 'B';
-      document.getElementById('btn-type-b').classList.add('active');
-      document.getElementById('btn-type-a').classList.remove('active');
-      applyCharacterMorph(); saveAll();
-    });
-
-    document.getElementById('range-height').value = bodyState.height;
-    document.getElementById('range-height').addEventListener('input', e => {
-      bodyState.height = Number(e.target.value);
-      document.getElementById('val-height').textContent = `${bodyState.height} cm`;
-      applyCharacterMorph();
-    });
-
-    document.getElementById('range-fat').value = bodyState.fat;
-    document.getElementById('range-fat').addEventListener('input', e => {
-      bodyState.fat = Number(e.target.value);
-      document.getElementById('val-fat').textContent = `${bodyState.fat.toFixed(1)} %`;
-      applyCharacterMorph();
-    });
-
-    document.getElementById('range-gloss').value = bodyState.gloss;
-    document.getElementById('range-gloss').addEventListener('input', e => {
-      bodyState.gloss = Number(e.target.value);
-      document.getElementById('val-gloss').textContent = `${bodyState.gloss} %`;
-      applyCharacterMorph();
-    });
-
     document.getElementById('btn-set-baseline').addEventListener('click', () => {
-      growthState.baseline = structuredClone(growthState.muscles);
-      renderCompare();
-      saveAll(true);
+      growthState.baseline = structuredClone(growthState.muscles); renderCompare(); saveAll(true);
     });
 
-    // AI controls
+    document.getElementById('toggle-asym').addEventListener('change', e => { bodyState.asym = e.target.checked; renderMuscleSliders(); });
+    document.getElementById('btn-type-a').addEventListener('click', () => { bodyState.type = 'A'; applyCharacterMorph(); });
+    document.getElementById('btn-type-b').addEventListener('click', () => { bodyState.type = 'B'; applyCharacterMorph(); });
+    document.getElementById('range-height').addEventListener('input', e => { bodyState.height = Number(e.target.value); document.getElementById('val-height').textContent = `${bodyState.height} cm`; applyCharacterMorph(); });
+    document.getElementById('range-fat').addEventListener('input', e => { bodyState.fat = Number(e.target.value); document.getElementById('val-fat').textContent = `${bodyState.fat.toFixed(1)} %`; applyCharacterMorph(); });
+    document.getElementById('range-gloss').addEventListener('input', e => { bodyState.gloss = Number(e.target.value); document.getElementById('val-gloss').textContent = `${bodyState.gloss} %`; applyCharacterMorph(); });
+
     const btnAiToggle = document.getElementById('btn-ai-toggle');
     const badgeAuto = document.getElementById('badge-auto');
-    function syncAutoBtn() {
+    btnAiToggle.addEventListener('click', () => {
+      aiState.auto = !aiState.auto;
       btnAiToggle.textContent = aiState.auto ? '一時停止' : 'AI自動を再開';
       badgeAuto.textContent = aiState.auto ? 'AI AUTO ON' : 'PAUSED';
       badgeAuto.classList.toggle('paused', !aiState.auto);
-    }
-    btnAiToggle.addEventListener('click', () => {
-      aiState.auto = !aiState.auto;
-      syncAutoBtn();
     });
-    document.getElementById('btn-ai-step').addEventListener('click', () => executeDayStep());
+    document.getElementById('btn-ai-step').addEventListener('click', executeDayStep);
+    document.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-speed]').forEach(x => x.classList.remove('active')); b.classList.add('active');
+      aiState.speed = Number(b.dataset.speed);
+    }));
+    document.getElementById('select-personality').addEventListener('change', e => { aiState.personality = e.target.value; saveAll(); });
+    document.getElementById('select-focus').addEventListener('change', e => { aiState.focus = e.target.value; saveAll(); });
 
-    document.querySelectorAll('[data-speed]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-speed]').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        aiState.speed = Number(btn.dataset.speed);
-      });
+    document.getElementById('select-light').addEventListener('change', e => {
+      const v = e.target.value;
+      keyLight.intensity = v === 'dramatic' ? 2.7 : 2.3;
+      rimLightL.color.setHex(v === 'gym' ? 0xffb36b : 0x7cb8ff);
     });
+    document.getElementById('btn-wireframe').addEventListener('click', e => { const n = !skinMat.wireframe; skinMat.wireframe = wearMat.wireframe = n; e.target.classList.toggle('active', n); });
+    document.getElementById('btn-grid').addEventListener('click', e => { gridHelper.visible = !gridHelper.visible; e.target.classList.toggle('active', gridHelper.visible); });
+    document.getElementById('btn-autorotate').addEventListener('click', e => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle('active', controls.autoRotate); });
 
-    document.getElementById('select-personality').value = aiState.personality;
-    document.getElementById('select-personality').addEventListener('change', e => {
-      aiState.personality = e.target.value; saveAll();
-    });
-    document.getElementById('select-focus').value = aiState.focus;
-    document.getElementById('select-focus').addEventListener('change', e => {
-      aiState.focus = e.target.value; saveAll();
-    });
-
-    document.getElementById('btn-manual-run').addEventListener('click', () => {
-      executeDayStep(document.getElementById('select-manual-ex').value);
-    });
-
-    // View controls
-    document.getElementById('select-light').addEventListener('change', e => applyLightPreset(e.target.value));
-    document.getElementById('btn-wireframe').addEventListener('click', e => {
-      const next = !skinMat.wireframe;
-      skinMat.wireframe = next; wearMat.wireframe = next;
-      e.target.classList.toggle('active', next);
-    });
-    document.getElementById('btn-grid').addEventListener('click', e => {
-      gridHelper.visible = !gridHelper.visible;
-      e.target.classList.toggle('active', gridHelper.visible);
-    });
-    document.getElementById('btn-autorotate').addEventListener('click', e => {
-      controls.autoRotate = !controls.autoRotate;
-      e.target.classList.toggle('active', controls.autoRotate);
-    });
-
-    function moveCam(pos, target) {
-      camera.position.set(...pos);
-      controls.target.set(...target);
-      controls.update();
-    }
-    document.getElementById('btn-reset-cam').addEventListener('click', () => moveCam([0, 1.25, 3.6], [0, 0.95, 0]));
+    const moveCam = (p, t) => { camera.position.set(...p); controls.target.set(...t); controls.update(); };
     document.getElementById('cam-front').addEventListener('click', () => moveCam([0, 1.15, 3.3], [0, 0.95, 0]));
     document.getElementById('cam-back').addEventListener('click', () => moveCam([0, 1.15, -3.3], [0, 0.95, 0]));
     document.getElementById('cam-side').addEventListener('click', () => moveCam([3.3, 1.15, 0], [0, 0.95, 0]));
     document.getElementById('cam-bust').addEventListener('click', () => moveCam([0, 1.38, 1.45], [0, 1.28, 0]));
     document.getElementById('cam-full').addEventListener('click', () => moveCam([0, 1.25, 3.6], [0, 0.95, 0]));
+    document.getElementById('btn-reset-cam').addEventListener('click', () => moveCam([0, 1.25, 3.6], [0, 0.95, 0]));
 
     document.getElementById('btn-save-now').addEventListener('click', () => saveAll(true));
     document.getElementById('btn-reset-all').addEventListener('click', () => {
-      if (!confirm('保存データをすべて初期化しますか？')) return;
-      Object.values(KEYS).forEach(k => localStorage.removeItem(k));
-      location.reload();
+      if (!confirm('保存データを初期化しますか？')) return;
+      Object.values(KEYS).forEach(k => localStorage.removeItem(k)); location.reload();
     });
 
-    // Resize
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    // Animation Loop
     const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.getElapsedTime();
-
-      // Natural AI auto progression
       if (aiState.auto) {
         sessionTimer += dt * aiState.speed;
         document.getElementById('pill-progress').style.width = `${Math.min(100, (sessionTimer / SESSION_DURATION) * 100)}%`;
-        if (sessionTimer >= SESSION_DURATION) {
-          sessionTimer = 0;
-          executeDayStep();
-        }
+        if (sessionTimer >= SESSION_DURATION) { sessionTimer = 0; executeDayStep(); }
       }
-
-      // Subtle pump decay
-      if (growthState.pump > 0) {
-        growthState.pump = Math.max(0, growthState.pump - dt * 0.12);
-      }
-
-      // Procedural exercise / idle motion
-      const pPhase = Math.sin(t * 2.8);
+      if (growthState.pump > 0) growthState.pump = Math.max(0, growthState.pump - dt * 0.12);
+      const ph = Math.sin(t * 2.8);
       if (aiState.auto && currentExKey === 'squat') {
-        pelvisPivot.position.y = 0.86 + pPhase * 0.08;
-        bodyParts.legL.hipPivot.rotation.x = -0.35 + pPhase * 0.25;
-        bodyParts.legR.hipPivot.rotation.x = -0.35 + pPhase * 0.25;
-        bodyParts.legL.kneePivot.rotation.x = 0.65 - pPhase * 0.45;
-        bodyParts.legR.kneePivot.rotation.x = 0.65 - pPhase * 0.45;
-      } else if (aiState.auto && currentExKey === 'shoulderpress') {
-        pelvisPivot.position.y = 0.94;
-        bodyParts.armL.shoulderPivot.rotation.z = -1.35 + pPhase * 0.3;
-        bodyParts.armR.shoulderPivot.rotation.z = 1.35 - pPhase * 0.3;
-        bodyParts.armL.elbowPivot.rotation.x = -0.9 + pPhase * 0.4;
-        bodyParts.armR.elbowPivot.rotation.x = -0.9 + pPhase * 0.4;
-      } else if (aiState.auto && currentExKey === 'curl') {
-        pelvisPivot.position.y = 0.94;
-        bodyParts.armL.shoulderPivot.rotation.z = 0;
-        bodyParts.armR.shoulderPivot.rotation.z = 0;
-        bodyParts.armL.elbowPivot.rotation.x = -1.1 + pPhase * 0.75;
-        bodyParts.armR.elbowPivot.rotation.x = -1.1 + pPhase * 0.75;
+        pelvisPivot.position.y = 0.86 + ph * 0.08;
+        bodyParts.legL.hipPivot.rotation.x = bodyParts.legR.hipPivot.rotation.x = -0.35 + ph * 0.25;
+        bodyParts.legL.kneePivot.rotation.x = bodyParts.legR.kneePivot.rotation.x = 0.65 - ph * 0.45;
       } else {
-        // Breathing idle pose
         pelvisPivot.position.y = 0.94 + Math.sin(t * 1.4) * 0.008;
-        torsoPivot.rotation.x = Math.sin(t * 1.4) * 0.015;
-        bodyParts.legL.hipPivot.rotation.x = 0;
-        bodyParts.legR.hipPivot.rotation.x = 0;
-        bodyParts.legL.kneePivot.rotation.x = 0;
-        bodyParts.legR.kneePivot.rotation.x = 0;
-        bodyParts.armL.shoulderPivot.rotation.z = 0.05;
-        bodyParts.armR.shoulderPivot.rotation.z = -0.05;
-        bodyParts.armL.elbowPivot.rotation.x = -0.15;
-        bodyParts.armR.elbowPivot.rotation.x = -0.15;
+        bodyParts.legL.hipPivot.rotation.x = bodyParts.legR.hipPivot.rotation.x = 0;
+        bodyParts.legL.kneePivot.rotation.x = bodyParts.legR.kneePivot.rotation.x = 0;
       }
-
-      controls.update();
-      renderer.render(scene, camera);
+      controls.update(); renderer.render(scene, camera);
     }
 
-    // Boot
-    syncAutoBtn();
-    renderMuscleSliders();
-    renderCompare();
-    renderLogs();
-    applyCharacterMorph();
-    if (aiState.logs.length === 0) {
-      addLog('システム起動', '完全自動AIモード（デフォルトON）で育成を開始しました。', true);
-    }
+    renderMuscleSliders(); renderCompare(); applyCharacterMorph();
+    addLog('システム起動', '添付画像プリセット（目標達成率管理）で自動育成を開始しました。', true);
     animate();
   </script>
 </body>
