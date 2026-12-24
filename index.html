@@ -1,9 +1,9 @@
-html_content = r'''<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FORM_EVOLVE | 3D Muscle Growth Simulator (GLB Ready)</title>
+  <title>FORM_EVOLVE | 3D Muscle Growth Simulator</title>
   <style>
     :root {
       --bg-studio: #111318;
@@ -117,6 +117,7 @@ html_content = r'''<!DOCTYPE html>
     .workout-pill .sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
 
     .glb-dropzone {
+      display: block;
       border: 1px dashed rgba(79, 156, 255, 0.55);
       background: rgba(79, 156, 255, 0.08);
       border-radius: 10px;
@@ -290,9 +291,13 @@ html_content = r'''<!DOCTYPE html>
         <div class="panel-section-title">外部3Dモデル（GLB）差し替え</div>
         <label class="glb-dropzone" for="glb-input">
           <strong>Meshy / Blender等の .glb を読込</strong><br/>
-          <span style="color:var(--text-sub);">クリックしてファイル選択</span>
+          <span style="color:var(--text-sub);">クリックしてファイル選択（アニメ対応）</span>
           <input type="file" id="glb-input" accept=".glb,.gltf" class="hidden" />
         </label>
+        <div id="glb-anim-wrap" class="control-row hidden">
+          <div class="control-label"><span>GLBアニメーション切替</span></div>
+          <select id="select-glb-anim"></select>
+        </div>
         <div class="btn-row">
           <button class="btn" id="btn-revert-proc">標準モデルに戻す</button>
           <button class="btn" id="btn-reset-cam">カメラリセット</button>
@@ -373,7 +378,7 @@ html_content = r'''<!DOCTYPE html>
     };
 
     const createMuscles = (val = 30) => Object.fromEntries(MUSCLE_DEFS.map(d => [d.id, { L: val, R: val }]));
-    const KEYS = { body: 'form_evolve_body_v4', growth: 'form_evolve_growth_v4', ai: 'form_evolve_ai_v4' };
+    const KEYS = { body: 'form_evolve_body_v5', growth: 'form_evolve_growth_v5', ai: 'form_evolve_ai_v5' };
     const loadJSON = (k, fb) => {
       try { const r = localStorage.getItem(k); return r ? Object.assign(structuredClone(fb), JSON.parse(r)) : structuredClone(fb); }
       catch { return structuredClone(fb); }
@@ -395,16 +400,13 @@ html_content = r'''<!DOCTYPE html>
       }
     }
 
-    // Procedural high-detail skin normal + roughness canvas maps (zero external files!)
     function createSkinMicroMaps(size = 256) {
       const nCanvas = document.createElement('canvas'); nCanvas.width = nCanvas.height = size;
       const nCtx = nCanvas.getContext('2d');
       const rCanvas = document.createElement('canvas'); rCanvas.width = rCanvas.height = size;
       const rCtx = rCanvas.getContext('2d');
-
       const nImg = nCtx.createImageData(size, size);
       const rImg = rCtx.createImageData(size, size);
-
       for (let i = 0; i < size * size; i++) {
         const idx = i * 4;
         const p = (Math.random() - 0.5) * 32;
@@ -412,22 +414,16 @@ html_content = r'''<!DOCTYPE html>
         nImg.data[idx + 1] = Math.min(255, Math.max(0, 128 + (Math.random() - 0.5) * 32));
         nImg.data[idx + 2] = 240;
         nImg.data[idx + 3] = 255;
-
         const rv = Math.min(255, Math.max(0, 92 + p * 1.4));
         rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rv;
         rImg.data[idx + 3] = 255;
       }
       nCtx.putImageData(nImg, 0, 0);
       rCtx.putImageData(rImg, 0, 0);
-
       const normalMap = new THREE.CanvasTexture(nCanvas);
-      normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
-      normalMap.repeat.set(6, 6);
-
+      normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping; normalMap.repeat.set(6, 6);
       const roughnessMap = new THREE.CanvasTexture(rCanvas);
-      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
-      roughnessMap.repeat.set(6, 6);
-
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping; roughnessMap.repeat.set(6, 6);
       return { normalMap, roughnessMap };
     }
 
@@ -475,20 +471,22 @@ html_content = r'''<!DOCTYPE html>
       normalMap: skinNormalMap,
       normalScale: new THREE.Vector2(bodyState.normalScale, bodyState.normalScale),
       roughnessMap: skinRoughnessMap,
-      roughness: 0.32,
-      metalness: 0.04,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.16,
-      sheen: 0.38,
-      sheenColor: new THREE.Color(0xffd1c1)
+      roughness: 0.32, metalness: 0.04, clearcoat: 0.85, clearcoatRoughness: 0.16,
+      sheen: 0.38, sheenColor: new THREE.Color(0xffd1c1)
     });
     const wearMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.wearColor), roughness: 0.34, metalness: 0.12, clearcoat: 0.35 });
     const hairMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.hairColor), roughness: 0.3, metalness: 0.18, clearcoat: 0.6 });
 
-    // Procedural lightweight base model
     const charRoot = new THREE.Group();
     scene.add(charRoot);
+
+    // GLB State
     let customGlbRoot = null;
+    let glbBaseScale = 1;
+    let glbMixer = null;
+    let glbClips = [];
+    let activeAction = null;
+
     const bodyParts = {};
     const makeMesh = (geo, mat, pos, rot = [0, 0, 0], parent = charRoot) => {
       const m = new THREE.Mesh(geo, mat);
@@ -547,8 +545,25 @@ html_content = r'''<!DOCTYPE html>
     }
     bodyParts.legL = buildLeg('L'); bodyParts.legR = buildLeg('R');
 
-    // External GLB Loader
+    // External GLB Loader with AnimationMixer support
     const gltfLoader = new GLTFLoader();
+    const animWrap = document.getElementById('glb-anim-wrap');
+    const animSelect = document.getElementById('select-glb-anim');
+
+    function playGlbClip(index) {
+      if (!glbMixer || !glbClips[index]) return;
+      const nextAction = glbMixer.clipAction(glbClips[index]);
+      if (activeAction && activeAction !== nextAction) {
+        activeAction.fadeOut(0.25);
+      }
+      nextAction.reset().fadeIn(0.25).play();
+      activeAction = nextAction;
+    }
+
+    animSelect.addEventListener('change', (e) => {
+      playGlbClip(Number(e.target.value));
+    });
+
     document.getElementById('glb-input').addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -556,17 +571,32 @@ html_content = r'''<!DOCTYPE html>
       document.getElementById('glb-status').textContent = `読込中: ${file.name}...`;
       gltfLoader.load(url, (gltf) => {
         if (customGlbRoot) scene.remove(customGlbRoot);
+        if (glbMixer) { glbMixer.stopAllAction(); glbMixer = null; activeAction = null; }
+
         customGlbRoot = gltf.scene;
         const box = new THREE.Box3().setFromObject(customGlbRoot);
         const size = new THREE.Vector3(); box.getSize(size);
         const center = new THREE.Vector3(); box.getCenter(center);
-        const scale = 1.72 / (size.y || 1);
-        customGlbRoot.scale.setScalar(scale);
-        customGlbRoot.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+        glbBaseScale = 1.72 / (size.y || 1);
+        customGlbRoot.scale.setScalar(glbBaseScale);
+        customGlbRoot.position.set(-center.x * glbBaseScale, -box.min.y * glbBaseScale, -center.z * glbBaseScale);
         customGlbRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
         charRoot.visible = false;
         scene.add(customGlbRoot);
-        document.getElementById('glb-status').textContent = `表示中(GLB): ${file.name}`;
+
+        // Setup AnimationMixer if GLB contains clips
+        glbClips = gltf.animations || [];
+        if (glbClips.length > 0) {
+          glbMixer = new THREE.AnimationMixer(customGlbRoot);
+          animSelect.innerHTML = glbClips.map((c, idx) => `<option value="${idx}">${c.name || `Clip ${idx + 1}`}</option>`).join('');
+          animWrap.classList.remove('hidden');
+          playGlbClip(0);
+          document.getElementById('glb-status').textContent = `表示中(GLB/アニメ${glbClips.length}本): ${file.name}`;
+        } else {
+          animWrap.classList.add('hidden');
+          document.getElementById('glb-status').textContent = `表示中(GLB/静止): ${file.name}`;
+        }
+        applyCharacterMorph();
       }, undefined, () => {
         document.getElementById('glb-status').textContent = 'GLBの読み込みに失敗しました';
       });
@@ -574,6 +604,9 @@ html_content = r'''<!DOCTYPE html>
 
     document.getElementById('btn-revert-proc').addEventListener('click', () => {
       if (customGlbRoot) { scene.remove(customGlbRoot); customGlbRoot = null; }
+      if (glbMixer) { glbMixer.stopAllAction(); glbMixer = null; activeAction = null; }
+      glbClips = [];
+      animWrap.classList.add('hidden');
       charRoot.visible = true;
       document.getElementById('glb-status').textContent = '使用中: 標準（高精細テクスチャ付）';
     });
@@ -600,7 +633,8 @@ html_content = r'''<!DOCTYPE html>
       if (customGlbRoot) {
         const sumAvg = MUSCLE_DEFS.reduce((a, d) => a + (growthState.muscles[d.id].L + growthState.muscles[d.id].R) / 2, 0) / MUSCLE_DEFS.length;
         const widthBoost = 1 + ((sumAvg - 30) / 100) * 0.14;
-        customGlbRoot.scale.x = customGlbRoot.scale.z = (customGlbRoot.scale.y) * widthBoost;
+        customGlbRoot.scale.y = glbBaseScale * hScale;
+        customGlbRoot.scale.x = customGlbRoot.scale.z = glbBaseScale * hScale * widthBoost;
       }
 
       const typeBoost = bodyState.type === 'B' ? 1.08 : 0.94;
@@ -775,7 +809,14 @@ html_content = r'''<!DOCTYPE html>
       keyLight.intensity = v === 'dramatic' ? 2.7 : 2.35;
       rimLightL.color.setHex(v === 'gym' ? 0xffb36b : 0x7cb8ff);
     });
-    document.getElementById('btn-wireframe').addEventListener('click', e => { const n = !skinMat.wireframe; skinMat.wireframe = wearMat.wireframe = n; e.target.classList.toggle('active', n); });
+    document.getElementById('btn-wireframe').addEventListener('click', e => {
+      const n = !skinMat.wireframe;
+      skinMat.wireframe = wearMat.wireframe = n;
+      if (customGlbRoot) {
+        customGlbRoot.traverse(o => { if (o.isMesh && o.material) o.material.wireframe = n; });
+      }
+      e.target.classList.toggle('active', n);
+    });
     document.getElementById('btn-grid').addEventListener('click', e => { gridHelper.visible = !gridHelper.visible; e.target.classList.toggle('active', gridHelper.visible); });
     document.getElementById('btn-autorotate').addEventListener('click', e => { controls.autoRotate = !controls.autoRotate; e.target.classList.toggle('active', controls.autoRotate); });
 
@@ -803,6 +844,9 @@ html_content = r'''<!DOCTYPE html>
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.getElapsedTime();
+
+      if (glbMixer) glbMixer.update(dt);
+
       if (aiState.auto) {
         sessionTimer += dt * aiState.speed;
         document.getElementById('pill-progress').style.width = `${Math.min(100, (sessionTimer / SESSION_DURATION) * 100)}%`;
@@ -823,15 +867,8 @@ html_content = r'''<!DOCTYPE html>
     }
 
     renderMuscleSliders(); renderCompare(); applyCharacterMorph();
-    addLog('システム起動', '軽量モデル＋高精細テクスチャ（GLB読込対応）で開始しました。', true);
+    addLog('システム起動', '軽量モデル＋高精細テクスチャ（GLBアニメ対応）で開始しました。', true);
     animate();
   </script>
 </body>
 </html>
-'''
-
-with open("index.html", "w", encoding="utf-8") as f:
-    f.write(html_content)
-
-print("Updated index.html saved. Size:", len(html_content))
-
