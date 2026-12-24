@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+html_content = r'''<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FORM_EVOLVE | 3D Muscle Growth Simulator</title>
+  <title>FORM_EVOLVE | 3D Muscle Growth Simulator (GLB Ready)</title>
   <style>
     :root {
       --bg-studio: #111318;
@@ -116,6 +116,19 @@
     .workout-pill .title { font-size: 12px; font-weight: 700; color: #fff; }
     .workout-pill .sub { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
 
+    .glb-dropzone {
+      border: 1px dashed rgba(79, 156, 255, 0.55);
+      background: rgba(79, 156, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      font-size: 11px;
+      color: #c8d9f5;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .glb-dropzone:hover { background: rgba(79, 156, 255, 0.16); }
+
     .bottom-bar {
       position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 20;
       display: flex; align-items: center; gap: 6px; padding: 6px 10px;
@@ -159,7 +172,7 @@
 
   <div class="workout-pill" id="workout-pill">
     <div class="title" id="pill-title">AI自動トレーニング実行中</div>
-    <div class="sub" id="pill-sub">目標体型（添付画像プリセット）へ育成中</div>
+    <div class="sub" id="pill-sub">軽量モデル＋高精細テクスチャ描画中</div>
     <div class="bar-track" style="margin-top:6px;"><div class="bar-fill" id="pill-progress" style="width: 0%;"></div></div>
   </div>
 
@@ -196,6 +209,10 @@
           <div class="control-label"><span>肌ツヤ / 汗ハイライト</span><span class="val" id="val-gloss">86 %</span></div>
           <input type="range" id="range-gloss" min="20" max="100" step="1" value="86" />
         </div>
+        <div class="control-row">
+          <div class="control-label"><span>肌キメ（ノーマル強度）</span><span class="val" id="val-normal">1.2</span></div>
+          <input type="range" id="range-normal" min="0" max="3" step="0.1" value="1.2" />
+        </div>
         <div class="panel-section-title">肌トーン</div><div class="color-row" id="skin-swatches"></div>
         <div class="panel-section-title">ウェアカラー</div><div class="color-row" id="wear-swatches"></div>
         <div class="panel-section-title">髪カラー</div><div class="color-row" id="hair-swatches"></div>
@@ -216,7 +233,7 @@
   <aside class="panel panel-right">
     <div class="tabs">
       <button class="tab-btn active" data-rtab="ai">AI育成</button>
-      <button class="tab-btn" data-rtab="view">3D設定</button>
+      <button class="tab-btn" data-rtab="view">3D/GLB</button>
       <button class="tab-btn" data-rtab="save">保存</button>
     </div>
     <div class="panel-body">
@@ -270,7 +287,19 @@
       </div>
 
       <div id="rtab-view" class="hidden">
-        <div class="panel-section-title">ライティング</div>
+        <div class="panel-section-title">外部3Dモデル（GLB）差し替え</div>
+        <label class="glb-dropzone" for="glb-input">
+          <strong>Meshy / Blender等の .glb を読込</strong><br/>
+          <span style="color:var(--text-sub);">クリックしてファイル選択</span>
+          <input type="file" id="glb-input" accept=".glb,.gltf" class="hidden" />
+        </label>
+        <div class="btn-row">
+          <button class="btn" id="btn-revert-proc">標準モデルに戻す</button>
+          <button class="btn" id="btn-reset-cam">カメラリセット</button>
+        </div>
+        <div id="glb-status" style="font-size:11px;color:var(--text-sub);margin-bottom:10px;">使用中: 標準（高精細テクスチャ付）</div>
+
+        <div class="panel-section-title">ライティング & 表示</div>
         <select id="select-light" style="margin-bottom:10px;">
           <option value="studio">スタジオ（強リムライト・Vindictus風）</option>
           <option value="dramatic">ドラマティック</option>
@@ -280,10 +309,7 @@
           <button class="btn" id="btn-wireframe">ワイヤーフレーム</button>
           <button class="btn active" id="btn-grid">グリッド表示</button>
         </div>
-        <div class="btn-row">
-          <button class="btn active" id="btn-autorotate">ターンテーブル回転</button>
-          <button class="btn" id="btn-reset-cam">カメラリセット</button>
-        </div>
+        <button class="btn active" id="btn-autorotate">ターンテーブル回転</button>
       </div>
 
       <div id="rtab-save" class="hidden">
@@ -309,6 +335,7 @@
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     const MUSCLE_DEFS = [
       { id: 'shoulders', label: '肩（三角筋）', goal: 86 },
@@ -341,13 +368,12 @@
     };
 
     const GOAL_BODY_PRESET = {
-      type: 'B', height: 168, fat: 16.5, gloss: 86,
+      type: 'B', height: 168, fat: 16.5, gloss: 86, normalScale: 1.2,
       skinColor: '#e2b293', wearColor: '#3aa6e8', hairColor: '#d8be82', asym: false
     };
 
     const createMuscles = (val = 30) => Object.fromEntries(MUSCLE_DEFS.map(d => [d.id, { L: val, R: val }]));
-
-    const KEYS = { body: 'form_evolve_body_v3', growth: 'form_evolve_growth_v3', ai: 'form_evolve_ai_v3' };
+    const KEYS = { body: 'form_evolve_body_v4', growth: 'form_evolve_growth_v4', ai: 'form_evolve_ai_v4' };
     const loadJSON = (k, fb) => {
       try { const r = localStorage.getItem(k); return r ? Object.assign(structuredClone(fb), JSON.parse(r)) : structuredClone(fb); }
       catch { return structuredClone(fb); }
@@ -367,6 +393,42 @@
         el.textContent = 'セーブ完了: ' + new Date().toLocaleTimeString();
         setTimeout(() => el.textContent = '', 2400);
       }
+    }
+
+    // Procedural high-detail skin normal + roughness canvas maps (zero external files!)
+    function createSkinMicroMaps(size = 256) {
+      const nCanvas = document.createElement('canvas'); nCanvas.width = nCanvas.height = size;
+      const nCtx = nCanvas.getContext('2d');
+      const rCanvas = document.createElement('canvas'); rCanvas.width = rCanvas.height = size;
+      const rCtx = rCanvas.getContext('2d');
+
+      const nImg = nCtx.createImageData(size, size);
+      const rImg = rCtx.createImageData(size, size);
+
+      for (let i = 0; i < size * size; i++) {
+        const idx = i * 4;
+        const p = (Math.random() - 0.5) * 32;
+        nImg.data[idx] = Math.min(255, Math.max(0, 128 + p));
+        nImg.data[idx + 1] = Math.min(255, Math.max(0, 128 + (Math.random() - 0.5) * 32));
+        nImg.data[idx + 2] = 240;
+        nImg.data[idx + 3] = 255;
+
+        const rv = Math.min(255, Math.max(0, 92 + p * 1.4));
+        rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rv;
+        rImg.data[idx + 3] = 255;
+      }
+      nCtx.putImageData(nImg, 0, 0);
+      rCtx.putImageData(rImg, 0, 0);
+
+      const normalMap = new THREE.CanvasTexture(nCanvas);
+      normalMap.wrapS = normalMap.wrapT = THREE.RepeatWrapping;
+      normalMap.repeat.set(6, 6);
+
+      const roughnessMap = new THREE.CanvasTexture(rCanvas);
+      roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+      roughnessMap.repeat.set(6, 6);
+
+      return { normalMap, roughnessMap };
     }
 
     const container = document.getElementById('canvas-container');
@@ -390,36 +452,43 @@
 
     const hemiLight = new THREE.HemisphereLight(0xdbe8ff, 0x1a1e26, 0.65);
     scene.add(hemiLight);
-    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.3);
-    keyLight.position.set(2.4, 3.8, 2.8);
-    keyLight.castShadow = true;
-    scene.add(keyLight);
-    const rimLightL = new THREE.DirectionalLight(0x7cb8ff, 1.9);
-    rimLightL.position.set(-2.6, 2.5, -2.0);
-    scene.add(rimLightL);
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.35);
+    keyLight.position.set(2.4, 3.8, 2.8); keyLight.castShadow = true; scene.add(keyLight);
+    const rimLightL = new THREE.DirectionalLight(0x7cb8ff, 2.0);
+    rimLightL.position.set(-2.6, 2.5, -2.0); scene.add(rimLightL);
     const rimLightR = new THREE.DirectionalLight(0xffb5a7, 1.2);
-    rimLightR.position.set(2.8, 1.9, -2.2);
-    scene.add(rimLightR);
+    rimLightR.position.set(2.8, 1.9, -2.2); scene.add(rimLightR);
 
     const stageGroup = new THREE.Group();
     const baseDisc = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.25, 0.08, 64), new THREE.MeshStandardMaterial({ color: 0x1b1f29, roughness: 0.3, metalness: 0.65 }));
-    baseDisc.position.y = -0.04;
-    stageGroup.add(baseDisc);
+    baseDisc.position.y = -0.04; stageGroup.add(baseDisc);
     const glowRing = new THREE.Mesh(new THREE.TorusGeometry(1.14, 0.012, 16, 80), new THREE.MeshBasicMaterial({ color: 0x3aa6e8 }));
-    glowRing.rotation.x = Math.PI / 2;
-    glowRing.position.y = 0.004;
-    stageGroup.add(glowRing);
+    glowRing.rotation.x = Math.PI / 2; glowRing.position.y = 0.004; stageGroup.add(glowRing);
     const gridHelper = new THREE.GridHelper(10, 24, 0x3b4863, 0x1e2430);
-    gridHelper.position.y = -0.08;
-    stageGroup.add(gridHelper);
+    gridHelper.position.y = -0.08; stageGroup.add(gridHelper);
     scene.add(stageGroup);
 
-    const skinMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.skinColor), roughness: 0.27, metalness: 0.05, clearcoat: 0.82, clearcoatRoughness: 0.18, sheen: 0.38, sheenColor: new THREE.Color(0xffd1c1) });
-    const wearMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.wearColor), roughness: 0.35, metalness: 0.12, clearcoat: 0.35 });
+    const { normalMap: skinNormalMap, roughnessMap: skinRoughnessMap } = createSkinMicroMaps(256);
+
+    const skinMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(bodyState.skinColor),
+      normalMap: skinNormalMap,
+      normalScale: new THREE.Vector2(bodyState.normalScale, bodyState.normalScale),
+      roughnessMap: skinRoughnessMap,
+      roughness: 0.32,
+      metalness: 0.04,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.16,
+      sheen: 0.38,
+      sheenColor: new THREE.Color(0xffd1c1)
+    });
+    const wearMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.wearColor), roughness: 0.34, metalness: 0.12, clearcoat: 0.35 });
     const hairMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(bodyState.hairColor), roughness: 0.3, metalness: 0.18, clearcoat: 0.6 });
 
+    // Procedural lightweight base model
     const charRoot = new THREE.Group();
     scene.add(charRoot);
+    let customGlbRoot = null;
     const bodyParts = {};
     const makeMesh = (geo, mat, pos, rot = [0, 0, 0], parent = charRoot) => {
       const m = new THREE.Mesh(geo, mat);
@@ -428,36 +497,35 @@
     };
 
     const pelvisPivot = new THREE.Group(); pelvisPivot.position.y = 0.94; charRoot.add(pelvisPivot);
-    const pelvis = makeMesh(new THREE.SphereGeometry(0.148, 24, 18), wearMat, [0, 0, 0], [0, 0, 0], pelvisPivot);
+    const pelvis = makeMesh(new THREE.SphereGeometry(0.148, 28, 22), wearMat, [0, 0, 0], [0, 0, 0], pelvisPivot);
     pelvis.scale.set(1.14, 0.85, 0.96);
-    bodyParts.gluteL = makeMesh(new THREE.SphereGeometry(0.112, 24, 18), wearMat, [-0.082, -0.02, -0.074], [0, 0, 0], pelvisPivot);
-    bodyParts.gluteR = makeMesh(new THREE.SphereGeometry(0.112, 24, 18), wearMat, [0.082, -0.02, -0.074], [0, 0, 0], pelvisPivot);
-    makeMesh(new THREE.CylinderGeometry(0.105, 0.128, 0.22, 24), skinMat, [0, 0.16, 0], [0, 0, 0], pelvisPivot);
-    bodyParts.abs = makeMesh(new THREE.SphereGeometry(0.105, 20, 16), skinMat, [0, 0.16, 0.032], [0, 0, 0], pelvisPivot);
+    bodyParts.gluteL = makeMesh(new THREE.SphereGeometry(0.112, 28, 22), wearMat, [-0.082, -0.02, -0.074], [0, 0, 0], pelvisPivot);
+    bodyParts.gluteR = makeMesh(new THREE.SphereGeometry(0.112, 28, 22), wearMat, [0.082, -0.02, -0.074], [0, 0, 0], pelvisPivot);
+    makeMesh(new THREE.CylinderGeometry(0.105, 0.128, 0.22, 28), skinMat, [0, 0.16, 0], [0, 0, 0], pelvisPivot);
+    bodyParts.abs = makeMesh(new THREE.SphereGeometry(0.105, 24, 18), skinMat, [0, 0.16, 0.032], [0, 0, 0], pelvisPivot);
     bodyParts.abs.scale.set(0.95, 1.05, 0.65);
 
     const torsoPivot = new THREE.Group(); torsoPivot.position.y = 0.26; pelvisPivot.add(torsoPivot);
-    makeMesh(new THREE.CylinderGeometry(0.145, 0.105, 0.26, 24), wearMat, [0, 0.12, 0], [0, 0, 0], torsoPivot);
-    bodyParts.bustL = makeMesh(new THREE.SphereGeometry(0.092, 22, 18), wearMat, [-0.075, 0.14, 0.08], [0, 0, 0], torsoPivot);
-    bodyParts.bustR = makeMesh(new THREE.SphereGeometry(0.092, 22, 18), wearMat, [0.075, 0.14, 0.08], [0, 0, 0], torsoPivot);
-    bodyParts.latL = makeMesh(new THREE.SphereGeometry(0.098, 18, 16), skinMat, [-0.115, 0.13, -0.04], [0, 0, 0.25], torsoPivot);
-    bodyParts.latR = makeMesh(new THREE.SphereGeometry(0.098, 18, 16), skinMat, [0.115, 0.13, -0.04], [0, 0, -0.25], torsoPivot);
-
-    makeMesh(new THREE.CylinderGeometry(0.044, 0.052, 0.12, 18), skinMat, [0, 0.29, 0], [0, 0, 0], torsoPivot);
-    const head = makeMesh(new THREE.SphereGeometry(0.106, 28, 24), skinMat, [0, 0.42, 0.01], [0, 0, 0], torsoPivot);
+    makeMesh(new THREE.CylinderGeometry(0.145, 0.105, 0.26, 28), wearMat, [0, 0.12, 0], [0, 0, 0], torsoPivot);
+    bodyParts.bustL = makeMesh(new THREE.SphereGeometry(0.092, 24, 20), wearMat, [-0.075, 0.14, 0.08], [0, 0, 0], torsoPivot);
+    bodyParts.bustR = makeMesh(new THREE.SphereGeometry(0.092, 24, 20), wearMat, [0.075, 0.14, 0.08], [0, 0, 0], torsoPivot);
+    bodyParts.latL = makeMesh(new THREE.SphereGeometry(0.098, 22, 18), skinMat, [-0.115, 0.13, -0.04], [0, 0, 0.25], torsoPivot);
+    bodyParts.latR = makeMesh(new THREE.SphereGeometry(0.098, 22, 18), skinMat, [0.115, 0.13, -0.04], [0, 0, -0.25], torsoPivot);
+    makeMesh(new THREE.CylinderGeometry(0.044, 0.052, 0.12, 20), skinMat, [0, 0.29, 0], [0, 0, 0], torsoPivot);
+    const head = makeMesh(new THREE.SphereGeometry(0.106, 32, 26), skinMat, [0, 0.42, 0.01], [0, 0, 0], torsoPivot);
     head.scale.set(0.88, 1.06, 0.96);
-    makeMesh(new THREE.SphereGeometry(0.112, 24, 20, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, [0, 0.435, -0.005], [-0.25, 0, 0], torsoPivot);
+    makeMesh(new THREE.SphereGeometry(0.112, 26, 22, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat, [0, 0.435, -0.005], [-0.25, 0, 0], torsoPivot);
     makeMesh(new THREE.CapsuleGeometry(0.045, 0.12, 10, 16), hairMat, [0, 0.38, -0.10], [0.25, 0, 0], torsoPivot);
 
     function buildArm(side) {
       const s = side === 'L' ? -1 : 1;
       const shoulderPivot = new THREE.Group(); shoulderPivot.position.set(s * 0.19, 0.21, 0); torsoPivot.add(shoulderPivot);
-      const delt = makeMesh(new THREE.SphereGeometry(0.072, 20, 16), skinMat, [s * 0.01, 0, 0], [0, 0, 0], shoulderPivot);
-      makeMesh(new THREE.CapsuleGeometry(0.045, 0.21, 10, 16), skinMat, [s * 0.02, -0.14, 0], [0, 0, s * 0.1], shoulderPivot);
-      const bicep = makeMesh(new THREE.SphereGeometry(0.046, 16, 14), skinMat, [s * 0.025, -0.13, 0.026], [0, 0, 0], shoulderPivot);
-      const tricep = makeMesh(new THREE.SphereGeometry(0.042, 16, 14), skinMat, [s * 0.02, -0.13, -0.026], [0, 0, 0], shoulderPivot);
+      const delt = makeMesh(new THREE.SphereGeometry(0.072, 22, 18), skinMat, [s * 0.01, 0, 0], [0, 0, 0], shoulderPivot);
+      makeMesh(new THREE.CapsuleGeometry(0.045, 0.21, 12, 18), skinMat, [s * 0.02, -0.14, 0], [0, 0, s * 0.1], shoulderPivot);
+      const bicep = makeMesh(new THREE.SphereGeometry(0.046, 18, 16), skinMat, [s * 0.025, -0.13, 0.026], [0, 0, 0], shoulderPivot);
+      const tricep = makeMesh(new THREE.SphereGeometry(0.042, 18, 16), skinMat, [s * 0.02, -0.13, -0.026], [0, 0, 0], shoulderPivot);
       const elbowPivot = new THREE.Group(); elbowPivot.position.set(s * 0.032, -0.27, 0); shoulderPivot.add(elbowPivot);
-      makeMesh(new THREE.CapsuleGeometry(0.035, 0.2, 10, 16), skinMat, [0, -0.12, 0], [0, 0, 0], elbowPivot);
+      makeMesh(new THREE.CapsuleGeometry(0.035, 0.2, 12, 18), skinMat, [0, -0.12, 0], [0, 0, 0], elbowPivot);
       const hand = makeMesh(new THREE.SphereGeometry(0.032, 14, 12), skinMat, [0, -0.25, 0], [0, 0, 0], elbowPivot);
       hand.scale.set(0.8, 1.2, 0.65);
       return { shoulderPivot, elbowPivot, delt, bicep, tricep };
@@ -467,17 +535,48 @@
     function buildLeg(side) {
       const s = side === 'L' ? -1 : 1;
       const hipPivot = new THREE.Group(); hipPivot.position.set(s * 0.1, -0.05, 0); pelvisPivot.add(hipPivot);
-      makeMesh(new THREE.CapsuleGeometry(0.075, 0.34, 12, 18), skinMat, [0, -0.22, 0], [0, 0, 0], hipPivot);
-      const quad = makeMesh(new THREE.SphereGeometry(0.074, 18, 16), skinMat, [0, -0.21, 0.034], [0, 0, 0], hipPivot);
+      makeMesh(new THREE.CapsuleGeometry(0.075, 0.34, 14, 20), skinMat, [0, -0.22, 0], [0, 0, 0], hipPivot);
+      const quad = makeMesh(new THREE.SphereGeometry(0.074, 22, 18), skinMat, [0, -0.21, 0.034], [0, 0, 0], hipPivot);
       quad.scale.set(0.98, 1.42, 0.82);
       const kneePivot = new THREE.Group(); kneePivot.position.set(0, -0.44, 0); hipPivot.add(kneePivot);
-      makeMesh(new THREE.CapsuleGeometry(0.049, 0.32, 12, 16), skinMat, [0, -0.21, 0], [0, 0, 0], kneePivot);
-      const calf = makeMesh(new THREE.SphereGeometry(0.052, 18, 14), skinMat, [0, -0.17, -0.024], [0, 0, 0], kneePivot);
+      makeMesh(new THREE.CapsuleGeometry(0.049, 0.32, 14, 18), skinMat, [0, -0.21, 0], [0, 0, 0], kneePivot);
+      const calf = makeMesh(new THREE.SphereGeometry(0.052, 20, 16), skinMat, [0, -0.17, -0.024], [0, 0, 0], kneePivot);
       calf.scale.set(0.94, 1.36, 0.86);
       makeMesh(new THREE.BoxGeometry(0.075, 0.05, 0.17), wearMat, [0, -0.42, 0.045], [0, 0, 0], kneePivot);
       return { hipPivot, kneePivot, quad, calf };
     }
     bodyParts.legL = buildLeg('L'); bodyParts.legR = buildLeg('R');
+
+    // External GLB Loader
+    const gltfLoader = new GLTFLoader();
+    document.getElementById('glb-input').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      document.getElementById('glb-status').textContent = `読込中: ${file.name}...`;
+      gltfLoader.load(url, (gltf) => {
+        if (customGlbRoot) scene.remove(customGlbRoot);
+        customGlbRoot = gltf.scene;
+        const box = new THREE.Box3().setFromObject(customGlbRoot);
+        const size = new THREE.Vector3(); box.getSize(size);
+        const center = new THREE.Vector3(); box.getCenter(center);
+        const scale = 1.72 / (size.y || 1);
+        customGlbRoot.scale.setScalar(scale);
+        customGlbRoot.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+        customGlbRoot.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        charRoot.visible = false;
+        scene.add(customGlbRoot);
+        document.getElementById('glb-status').textContent = `表示中(GLB): ${file.name}`;
+      }, undefined, () => {
+        document.getElementById('glb-status').textContent = 'GLBの読み込みに失敗しました';
+      });
+    });
+
+    document.getElementById('btn-revert-proc').addEventListener('click', () => {
+      if (customGlbRoot) { scene.remove(customGlbRoot); customGlbRoot = null; }
+      charRoot.visible = true;
+      document.getElementById('glb-status').textContent = '使用中: 標準（高精細テクスチャ付）';
+    });
 
     function computeGoalRate() {
       let ratioSum = 0;
@@ -492,11 +591,18 @@
       skinMat.color.set(bodyState.skinColor);
       wearMat.color.set(bodyState.wearColor);
       hairMat.color.set(bodyState.hairColor);
+      skinMat.normalScale.set(bodyState.normalScale, bodyState.normalScale);
       const g = bodyState.gloss / 100;
       skinMat.clearcoat = 0.25 + g * 0.72;
       skinMat.roughness = 0.52 - g * 0.28;
       const hScale = bodyState.height / 168;
       charRoot.scale.set(hScale, hScale, hScale);
+      if (customGlbRoot) {
+        const sumAvg = MUSCLE_DEFS.reduce((a, d) => a + (growthState.muscles[d.id].L + growthState.muscles[d.id].R) / 2, 0) / MUSCLE_DEFS.length;
+        const widthBoost = 1 + ((sumAvg - 30) / 100) * 0.14;
+        customGlbRoot.scale.x = customGlbRoot.scale.z = (customGlbRoot.scale.y) * widthBoost;
+      }
+
       const typeBoost = bodyState.type === 'B' ? 1.08 : 0.94;
       const fatScale = 1 + (bodyState.fat - 16.5) * 0.01;
       const pumpMult = 1 + (growthState.pump / 100) * 0.65;
@@ -634,25 +740,20 @@
       ['ai', 'view', 'save'].forEach(id => document.getElementById('rtab-' + id).classList.toggle('hidden', id !== b.dataset.rtab));
     }));
 
-    document.getElementById('btn-apply-goal-look').addEventListener('click', () => {
-      bodyState = structuredClone(GOAL_BODY_PRESET);
-      applyCharacterMorph(); saveAll(true);
-    });
+    document.getElementById('btn-apply-goal-look').addEventListener('click', () => { bodyState = structuredClone(GOAL_BODY_PRESET); applyCharacterMorph(); saveAll(true); });
     document.getElementById('btn-snap-goal').addEventListener('click', () => {
       bodyState = structuredClone(GOAL_BODY_PRESET);
       MUSCLE_DEFS.forEach(d => { growthState.muscles[d.id] = { L: d.goal, R: d.goal }; });
       applyCharacterMorph(); renderMuscleSliders(); renderCompare(); saveAll(true);
     });
-    document.getElementById('btn-set-baseline').addEventListener('click', () => {
-      growthState.baseline = structuredClone(growthState.muscles); renderCompare(); saveAll(true);
-    });
-
+    document.getElementById('btn-set-baseline').addEventListener('click', () => { growthState.baseline = structuredClone(growthState.muscles); renderCompare(); saveAll(true); });
     document.getElementById('toggle-asym').addEventListener('change', e => { bodyState.asym = e.target.checked; renderMuscleSliders(); });
     document.getElementById('btn-type-a').addEventListener('click', () => { bodyState.type = 'A'; applyCharacterMorph(); });
     document.getElementById('btn-type-b').addEventListener('click', () => { bodyState.type = 'B'; applyCharacterMorph(); });
     document.getElementById('range-height').addEventListener('input', e => { bodyState.height = Number(e.target.value); document.getElementById('val-height').textContent = `${bodyState.height} cm`; applyCharacterMorph(); });
     document.getElementById('range-fat').addEventListener('input', e => { bodyState.fat = Number(e.target.value); document.getElementById('val-fat').textContent = `${bodyState.fat.toFixed(1)} %`; applyCharacterMorph(); });
     document.getElementById('range-gloss').addEventListener('input', e => { bodyState.gloss = Number(e.target.value); document.getElementById('val-gloss').textContent = `${bodyState.gloss} %`; applyCharacterMorph(); });
+    document.getElementById('range-normal').addEventListener('input', e => { bodyState.normalScale = Number(e.target.value); document.getElementById('val-normal').textContent = bodyState.normalScale.toFixed(1); applyCharacterMorph(); });
 
     const btnAiToggle = document.getElementById('btn-ai-toggle');
     const badgeAuto = document.getElementById('badge-auto');
@@ -669,10 +770,9 @@
     }));
     document.getElementById('select-personality').addEventListener('change', e => { aiState.personality = e.target.value; saveAll(); });
     document.getElementById('select-focus').addEventListener('change', e => { aiState.focus = e.target.value; saveAll(); });
-
     document.getElementById('select-light').addEventListener('change', e => {
       const v = e.target.value;
-      keyLight.intensity = v === 'dramatic' ? 2.7 : 2.3;
+      keyLight.intensity = v === 'dramatic' ? 2.7 : 2.35;
       rimLightL.color.setHex(v === 'gym' ? 0xffb36b : 0x7cb8ff);
     });
     document.getElementById('btn-wireframe').addEventListener('click', e => { const n = !skinMat.wireframe; skinMat.wireframe = wearMat.wireframe = n; e.target.classList.toggle('active', n); });
@@ -723,8 +823,15 @@
     }
 
     renderMuscleSliders(); renderCompare(); applyCharacterMorph();
-    addLog('システム起動', '添付画像プリセット（目標達成率管理）で自動育成を開始しました。', true);
+    addLog('システム起動', '軽量モデル＋高精細テクスチャ（GLB読込対応）で開始しました。', true);
     animate();
   </script>
 </body>
 </html>
+'''
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("Updated index.html saved. Size:", len(html_content))
+
